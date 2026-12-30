@@ -1,5 +1,7 @@
 # Civ2 save survey
 
+**Coverage status is In progress.** The retained tests cover 17,141 of 37,141 entries. See the [completion checks](../../../docs/adding-a-game.md#completion-checks).
+
 This review covers one Chinese 2.7.8l Scenario Editor installation on Windows x64. The survey checks repeatable single-player states loaded by the supplied program. Its scope excludes multiplayer sessions, hardware fault injection and a complete playthrough without prepared positions. **All lifted entries remain in the denominator**, including code outside those test conditions. See the [measurement and reproducible commands](port.md#current-measurement).
 
 ## Evidence by input

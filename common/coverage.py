@@ -5,6 +5,11 @@ from collections import defaultdict
 from itertools import groupby
 
 
+def percentage(hits: int, eligible: int) -> str:
+    text = f"{hits / eligible:.2%}"
+    return "<100%" if hits < eligible and text == "100.00%" else text
+
+
 def report(path, dead=(), compared=()):
     blocks = (path / "blocks.txt").read_text(encoding="ascii").splitlines()
     if not blocks or len(set(blocks)) != len(blocks):
@@ -48,6 +53,9 @@ def report(path, dead=(), compared=()):
         if key not in play:
             gaps.append((module, address))
     modules["Total"] = set(blocks) - dead
+    missing = modules["Total"] - reached
+    for name, keys in (("untested", missing), ("compared", compared), ("excluded", dead)):
+        (path / f"{name}.txt").write_text("".join(k + "\n" for k in sorted(keys)), encoding="ascii")
     lines = [
         "# Windows replay coverage", "",
         f"{len(files)} replays, {len(dead)} excluded entries.", "",
@@ -67,9 +75,9 @@ def report(path, dead=(), compared=()):
             n = len(keys)
             count, extra, reference, total = (len(keys & s) for s in (play, special, compared, reached))
             writer.writerow((module, count, extra, reference, total, n))
-            lines.append(f"| {module} | {count} | {n} | {n-count} | {count/n:.2%} |")
+            lines.append(f"| {module} | {count} | {n} | {n-count} | {percentage(count, n)} |")
             combined.append(
-                f"| {module} | {count} | {extra} | {reference} | {total} | {n} | {total/n:.2%} |"
+                f"| {module} | {count} | {extra} | {reference} | {total} | {n} | {percentage(total, n)} |"
             )
     lines.extend(combined)
     lines.extend(["", "## Contribution by input", "",
@@ -105,8 +113,9 @@ def report(path, dead=(), compared=()):
             lines.append(" ".join(addresses[i:i + 8]))
     (path / "uncovered.md").write_text("\n".join(lines) + "\n", encoding="ascii")
     # The union can reach 100% on the first run, before any save survey.
-    print(f"\nGameplay {len(play):,}/{eligible:,} ({len(play)/eligible:.2%})"
-          f" | All tests {len(reached)/eligible:.2%}")
+    print(f"\nGameplay {len(play):,}/{eligible:,} ({percentage(len(play), eligible)})"
+          f" | All tests {percentage(len(reached), eligible)}")
     print(f"Gameplay gaps: {path / 'uncovered.md'}")
-    print("New ports still require a save survey, verification without counters and "
+    print(f"All tests missing {len(missing):,} eligible entries: {path / 'untested.txt'}")
+    print("Require zero untested entries, a save survey, verification without counters and "
           "a pcrecomp review. See docs/adding-a-game.md, steps 4 and 5.")

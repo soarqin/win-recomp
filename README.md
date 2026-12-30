@@ -6,11 +6,11 @@ Windows Ports statically recompiles original Win16 NE and x86 Win32 PE32 program
 
 **Players must supply their own original game. Neither the repository nor its releases contain original game data, prerequisite installers, lifted source code, memory images or compiled games. Keep all local game builds private.**
 
-| Game | Build ID | Changes | Gameplay coverage | All tests | Save-based verification |
+| Game | Build ID | Changes | Gameplay coverage | All tests | Coverage status |
 | --- | --- | --- | ---: | ---: | --- |
-| [席德·梅尔的文明II中文版](games/civ2/README.md) | `civ2` | [Changelog](games/civ2/CHANGELOG.md) | [46.10%](games/civ2/docs/port.md#coverage) | 46.15% | [Complete](games/civ2/docs/coverage.md) |
+| [席德·梅尔的文明II中文版](games/civ2/README.md) | `civ2` | [Changelog](games/civ2/CHANGELOG.md) | [46.10%](games/civ2/docs/port.md#coverage) | 46.15% | [In progress](games/civ2/docs/coverage.md) |
 
-Coverage counts [guest code entries](docs/build.md#coverage). Complete records the single-player save survey on Windows x64. The first Win16 port is experimental. See [current limitations](games/civ2/docs/port.md) and the [project changelog](CHANGELOG.md).
+Coverage counts [guest code entries](docs/build.md#coverage). **Complete** requires [all completion checks](docs/adding-a-game.md#completion-checks), including exact 100% in All tests after proven dead code exclusions. Gameplay has no percentage threshold.
 
 ## Build
 

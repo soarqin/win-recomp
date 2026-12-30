@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Require exact 100% All tests after documented dead-code exclusions as well as the save and repeatability checks for Complete. Reopen ports with untested entries.
+
 - Pin the [Windows fork](https://github.com/soarqin/pcrecomp/commit/c67cc094fe8264dc22783282f63ca9be243ff34b) and run its NE and Win16 host checks with the PE32 fixture.
 
 - Define the save survey, evidence review and verified handoff to a dedicated pcrecomp fork branch. Migrate clean legacy checkouts and preserve local work.

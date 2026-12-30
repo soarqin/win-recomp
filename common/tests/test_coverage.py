@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from common.coverage import report
+from common.coverage import percentage, report
 from common.coverage_delta import compare, inventory
 
 
@@ -43,6 +43,8 @@ class CoverageTests(unittest.TestCase):
 
     def test_union(self):
         report(self.path, {"1 1000:0002"})
+        self.assertEqual((self.path / "excluded.txt").read_text(), "1 1000:0002\n")
+        self.assertEqual((self.path / "untested.txt").read_text(), "1 1000:0004\n")
         text = (self.path / "uncovered.md").read_text()
         self.assertIn("| Total | 2 | 3 | 1 | 66.67% |", text)
         self.assertIn("## Module 1 uncovered\n\n`1000:0004`", text)
@@ -59,6 +61,8 @@ class CoverageTests(unittest.TestCase):
         self.assertIn("| Total | 2 | 4 | 2 | 50.00% |", text)
         self.assertIn("| Total | 2 | 2 | 2 | 4 | 4 | 100.00% |", text)
         self.assertIn("Total,2,2,2,4,4", (self.path / "summary.csv").read_text())
+        self.assertEqual((self.path / "untested.txt").read_text(), "")
+        self.assertEqual((self.path / "compared.txt").read_text(), "1 1000:0002\n1 1000:0004\n")
         with self.assertRaises(ValueError):
             report(self.path, {"1 1000:0002"})
         with self.assertRaises(ValueError):
@@ -66,7 +70,8 @@ class CoverageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             report(self.path, compared={"2 1000:0000"})
 
-    def test_full_comparison_does_not_certify_save_coverage(self):
+    def test_full_comparison_does_not_certify_completion(self):
+        self.assertEqual(percentage(99999, 100000), "<100%")
         output = StringIO()
         with redirect_stdout(output):
             report(self.path, compared=(self.path / "blocks.txt").read_text().splitlines())
@@ -75,6 +80,13 @@ class CoverageTests(unittest.TestCase):
         self.assertIn("uncovered.md", text)
         self.assertIn("pcrecomp review", text)
         self.assertNotIn("Complete", text)
+
+    def test_coverage_status_requires_full_union(self):
+        readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+        self.assertIn("| All tests | Coverage status |", readme)
+        for line in readme.splitlines():
+            if line.startswith("| [") and "Complete" in line.split("|")[-2]:
+                self.assertIn(line.split("|")[-3].strip(), {"100%", "100.00%"}, line)
 
     def test_prepared_and_special_overlap(self):
         (self.path / "prepared-fixture.bin").write_bytes(bytes([0, 1, 1, 0]))

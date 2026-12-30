@@ -39,7 +39,7 @@ This comparison uses the original under winevdm on modern Windows. It does not e
 
 ### Current measurement
 
-**Save verification is Complete.** Windows x64, Chinese 2.7.8l Scenario Editor build of 21 October 1997. The 142-process single-player survey covers **17,121 / 37,141 gameplay entries (46.10%)** and **17,141 / 37,141 in All tests (46.15%)**. No exclusions or whole-entry comparisons. The 9,092 instruction comparisons against Unicorn, CPU, MMX and replay tests run separately.
+**Coverage status is In progress.** All tests still lacks 20,000 entries. Start with the untested entries in the first code segment and compare their translated paths. Windows x64, Chinese 2.7.8l Scenario Editor build of 21 October 1997. The 142-process single-player survey covers **17,121 / 37,141 gameplay entries (46.10%)** and **17,141 / 37,141 in All tests (46.15%)**. No exclusions or whole-entry comparisons. The 9,092 instruction comparisons against Unicorn, CPU, MMX and replay tests run separately.
 
 | Input | Processes | Distinct hits in group | Added | Cumulative hits |
 | --- | ---: | ---: | ---: | ---: |
@@ -54,7 +54,7 @@ This comparison uses the original under winevdm on modern Windows. It does not e
 | CIV2 | 16,988 | 17,008 | 36,026 | 19,038 |
 | Total | 17,121 | 17,141 | 37,141 | 20,020 |
 
-The current build uses the [dedicated Windows fork commit](https://github.com/soarqin/pcrecomp/commit/c67cc094fe8264dc22783282f63ca9be243ff34b). The [gap review](coverage.md) covers all 89 code segments, 37 scenario save/reload pairs, 11 standalone maps, the custom world settings, city and settler controls, conquest and the two controlled script actions. [Campaign coverage by input](#campaign-coverage-by-input) documents other save changes and the direct ship display. A Complete status denotes completion of the documented save survey on this host. It does not imply a percentage target, a fully playable game or validation on any other system.
+The current build uses the [dedicated Windows fork commit](https://github.com/soarqin/pcrecomp/commit/c67cc094fe8264dc22783282f63ca9be243ff34b). The [gap review](coverage.md) covers all 89 code segments, 37 scenario save/reload pairs, 11 standalone maps, the custom world settings, city and settler controls, conquest and the two controlled script actions. [Campaign coverage by input](#campaign-coverage-by-input) documents other save changes and the direct ship display. This survey and the historical reuse review remain evidence for that build. Recheck reuse after reaching 100% All tests and repeating the paired runs.
 
 ### Retained measurements
 
