@@ -21,6 +21,9 @@ static void start(CPU *cpu) {
             fprintf(stderr, "Cannot isolate desktop (%lu)\n", GetLastError());
             exit(2);
         }
+        /* The new input queue can inherit a held modifier from the launching desktop. */
+        BYTE keys[256] = {0};
+        if (!SetKeyboardState(keys)) exit(38);
     }
 }
 

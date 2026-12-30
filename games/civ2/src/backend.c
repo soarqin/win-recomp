@@ -75,7 +75,12 @@ void USER_SHOWWINDOW(CPU *cpu) {
         b_ret(cpu, 4);
         return;
     }
+    HWND window = get_hwnd(b_a16(cpu, 2));
+    int hiding = b_a16(cpu, 0) == SW_HIDE && window && GetWindow(window, GW_OWNER) == g_main_hwnd;
     host_show(cpu);
+    if (hiding && !GetFocus() && !g_frame_disabled && IsWindowVisible(g_main_hwnd) &&
+        (GetActiveWindow() == g_main_hwnd || getenv("WINPORT_TEST")))
+        SetFocus(g_main_hwnd);
 }
 
 static void checkpoint(unsigned frame, HWND h, const char *file) {
@@ -484,6 +489,9 @@ void USER_CREATEWINDOW(CPU *cpu) {
     HWND owner = get_hwnd(b_a16(cpu, 8));
     DWORD style = b_a32(cpu, 18);
     host_create_window(cpu);
+    /* Closing the unowned aerial-view overlays can leave the game without focus. */
+    if (!owner && !_stricmp(cls, "MSWindowClass") && IsWindowVisible(g_main_hwnd))
+        owner = g_main_hwnd;
     if (cpu->ax && (style & WS_POPUP) && !(style & WS_CHILD) && owner) {
         HWND popup = get_hwnd(cpu->ax);
         POINT o = vscreen_origin();
