@@ -1,0 +1,35 @@
+function(add_win16_port target)
+    if(NOT WIN32)
+        message(FATAL_ERROR "pcrecomp's Win16 USER/GDI host requires a Windows target")
+    endif()
+    set(host "${PC}/runtime/win16/host")
+    file(GLOB code CONFIGURE_DEPENDS "${GENERATED}/src/*.c")
+    if(WIN_COVERAGE)
+        set(entry "${PROJECT_SOURCE_DIR}/common/coverage16.c")
+    else()
+        set(entry "${host}/main.c")
+    endif()
+    add_executable(${target} ${code} ${ARGN} "${entry}" "${host}/ne_resources.c"
+        "${host}/mmsystem.c" "${host}/screensaver.c"
+        "${PC}/runtime/replay/replay.c")
+    target_include_directories(${target} PRIVATE "${GENERATED}/runtime" "${PC}/runtime/win16"
+        "${host}" "${PC}/runtime/replay" "${PROJECT_SOURCE_DIR}/common")
+    target_compile_definitions(${target} PRIVATE RECOMP_DATA_DIR="." RECOMP_GAME_DIR=".")
+    target_compile_options(${target} PRIVATE -fno-strict-aliasing -fwrapv -w
+        $<$<CONFIG:Release>:-O1>)
+    target_link_libraries(${target} PRIVATE winmm gdi32 user32 comdlg32)
+    target_link_options(${target} PRIVATE -Wl,--stack,33554432)
+    configure_file("${GENERATED}/mem_image.bin" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/mem_image.bin" COPYONLY)
+endfunction()
+
+function(add_win32_port target)
+    include("${PC}/cmake/pcrecomp_gen.cmake")
+    add_executable(${target} ${ARGN} "${PC}/runtime/replay/replay.c")
+    pcrecomp_gen_sources(${target} DIR "${GENERATED}/src" OPTIONS -fno-strict-aliasing -fno-math-errno -fno-sanitize=undefined)
+    target_include_directories(${target} PRIVATE "${GENERATED}/src"
+        "${PC}/runtime/recomp32" "${PC}/runtime/replay")
+    target_compile_definitions(${target} PRIVATE RECOMP_LOCAL_REGS)
+    if(WIN_COVERAGE)
+        target_compile_definitions(${target} PRIVATE RECOMP_TRACE)
+    endif()
+endfunction()

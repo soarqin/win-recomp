@@ -1,0 +1,5 @@
+add_win16_port(Civ2Port src/game.c src/system.c src/backend.c src/media.c src/wave.c src/video.c src/files.c src/palette.c)
+target_link_libraries(Civ2Port PRIVATE avifil32)
+if(BUILD_TESTING)
+    set_property(SOURCE src/backend.c APPEND PROPERTY COMPILE_DEFINITIONS CIV2_VERIFY)
+endif()
