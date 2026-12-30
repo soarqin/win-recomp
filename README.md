@@ -8,7 +8,7 @@ Windows Ports statically recompiles original Win16 NE and x86 Win32 PE32 program
 
 | Game | Build ID | Changes | Gameplay coverage | All tests | Coverage status |
 | --- | --- | --- | ---: | ---: | --- |
-| [席德·梅尔的文明II中文版](games/civ2/README.md) | `civ2` | [Changelog](games/civ2/CHANGELOG.md) | [46.11%](games/civ2/docs/port.md#coverage) | 46.16% | [In progress](games/civ2/docs/coverage.md) |
+| [席德·梅尔的文明II中文版](games/civ2/README.md) | `civ2` | [Changelog](games/civ2/CHANGELOG.md) | [47.18%](games/civ2/docs/port.md#coverage) | 100% | [Complete](games/civ2/docs/coverage.md) |
 | [天地劫 神魔至尊传](games/swordman/README.md) | `swordman` | [Changelog](games/swordman/CHANGELOG.md) | [35.86%](games/swordman/docs/port.md#coverage) | 100% | [Complete](games/swordman/docs/coverage.md) |
 
 Coverage counts [guest code entries](docs/build.md#coverage). **Complete** requires [all completion checks](docs/adding-a-game.md#completion-checks), including exact 100% in All tests after proven dead code exclusions. Gameplay has no percentage threshold. Both ports are experimental. See the [Civ2](games/civ2/docs/port.md) and [Swordman](games/swordman/docs/port.md) notes and the [project changelog](CHANGELOG.md).

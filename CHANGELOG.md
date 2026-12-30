@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Complete the [Civ2 coverage audit](games/civ2/docs/coverage.md) on Windows x64. Compare all 36,297 compiled entries against x86 and repeat 142 replays without counters. Restore dialog ownership and panel resizing, and add window checks to the porting workflow.
+
 - Require exact 100% All tests after documented dead-code exclusions as well as the save and repeatability checks for Complete. Reopen ports with untested entries.
 
 - Add [Swordman](games/swordman/README.md), the first PE32 game, with a Windows x64 static host, local data access without a disc and menu-driven save tests. Credit dispatched PE aliases at their requested addresses.

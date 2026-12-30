@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compare each compiled NE entry with the relocated x86 path. Check dispatch, register and memory effects, return frames and the x87 control word. Retain per-entry results for both verification builds.
+- Recognize Borland exception and type records before lifting. Preserve the control word in the original conversion routines.
+- Restore focus after closing aerial views and clear inherited keyboard modifiers on private replay desktops.
+
 - Keep dialogs above their owner and block menu commands while Civ2 disables the frame. Closing the frame now dismisses setup dialogs or asks for confirmation during play.
 - Restore panel dragging and edge resizing after the frame moves. Honor the game's panel stacking and minimum sizes, and reserve reusable WinG space for resizing.
 

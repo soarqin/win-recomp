@@ -52,6 +52,10 @@ The launchers pin uv 0.12.13 and check its download SHA-256. uv installs managed
 - On Windows the internal interpreter is `.work\tools\windows-x86_64\venv\Scripts\python.exe`. After provisioning, scripts can import `build` and call `build.prepare()` from the project root. For a reproducible manual rebuild after generation use the managed `cmake --build .work/civ2/win-amd64/x86_64-windows-gnu/release --target Civ2Port`. Return to the launcher after changing inputs, generator, target or test options.
 - Cache tools per platform and absolute checkout path. Rebuild the virtual environment when moving a checkout. Keep replay evidence, source installations, game-derived files and any signing material out of shared caches.
 
+### Civ2 verification
+
+Both verification modes run the [compiled NE entry comparisons](../games/civ2/docs/coverage.md#compiled-entry-comparisons) in a separate process and print the private `probes.tsv` path. Keep both reports with the replay logs for the [paired audit](../games/civ2/docs/port.md#reproducing-a-coverage-audit). The optional original-frame check below covers a different set of observations.
+
 ### Optional Civ2 playback and reference tools
 
 The verified host uses Simplified Chinese (GBK/936), the Windows desktop and an existing FFmpeg executable. Verify `ffmpeg -version` and `ffmpeg -decoders` for Indeo support. The tested FFmpeg build reports `329157f`. To select another trusted local build, use a full path in the launching shell. The builder does not distribute a decoder. Verification logs a skip when the executable is absent.

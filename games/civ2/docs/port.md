@@ -21,7 +21,7 @@ Use [the builder](../../../docs/build.md) and a private directory with `Civ2Port
 - The PCM bridge translates Win16 headers, copies buffers, processes completion on the guest thread and uses the default wave output device. To run with the game's no-device fallback, set `WINPORT_NO_AUDIO=1`. Standard replays exercise the queue without emitting audio. The no-device case must still reach the menu.
 - [Optional FFmpeg setup](../../../docs/build.md#optional-civ2-playback-and-reference-tools) enables Indeo playback. Windows AVIFile supplies the streams. A private decoder pipe converts video to an indexed WinG surface. If the game only queries its PCM track, the adapter plays the original samples and stops on close. Compressed audio, unusually large tracks and other codecs remain unverified. The tested intro contains 1,380 video frames at 15 fps and 2,028,600 PCM sample frames at 22,050 Hz. The test consumes the full track without audible output and checks a rendered 640×240 frame, late decode progress and menu return.
 - An optical drive can supply the original CD. For a private copy of the data track set `$env:WINPORT_CD = "X:\CIV2"` or use the disc root. This exposes the directory as guest drive D. The test points it at a fresh player-supplied installation to exercise the media probe. Real audio CD tracks, disc changes and physical drive playback have not been verified. No music or media is fetched.
-- The interactive game uses the host clock. Tests use fixed DOS and BIOS dates and a 16 ms guest clock. In verification builds the two periodic UI timers follow the replay poll counter. Other native timers still run asynchronously. An independent silent 22,050 Hz stereo device probe reached WHDR_DONE and closed cleanly. Real speaker output, lip sync and every cutscene still need listening tests.
+- The interactive game uses the host clock. Isolated replays reset the test thread’s keyboard state before input so a held modifier cannot change Enter into Ctrl+Enter. Tests use fixed DOS and BIOS dates and a 16 ms guest clock. In verification builds the two periodic UI timers follow the replay poll counter. Other native timers still run asynchronously. An independent silent 22,050 Hz stereo device probe reached WHDR_DONE and closed cleanly. Real speaker output, lip sync and every cutscene still need listening tests.
 
 ## Window management
 
@@ -49,26 +49,27 @@ This comparison uses the original under winevdm on modern Windows. It does not e
 
 ### Current measurement
 
-**Coverage status is In progress.** All tests still lacks 19,995 entries. Start with the untested entries in the first code segment and compare their translated paths. Windows x64, Chinese 2.7.8l Scenario Editor build of 21 October 1997. The 142-process single-player survey covers **17,126 / 37,141 gameplay entries (46.11%)** and **17,146 / 37,141 in All tests (46.16%)**. No exclusions or whole-entry comparisons. The 9,092 instruction comparisons against Unicorn, CPU, MMX and replay tests run separately.
+**Coverage status is Complete.** The 142 save and gameplay replays and both window checks passed with and without counters. Windows x64, Chinese 2.7.8l Scenario Editor build of 21 October 1997. Gameplay reaches **17,125 / 36,297 entries (47.18%)**. Six special processes add 20. The [compiled entry comparisons](coverage.md#compiled-entry-comparisons) add the remaining 19,152 for **36,297 / 36,297 in All tests (100%)**. No dead-code exclusions. The 9,092 individual instruction comparisons, CPU, MMX, replay and window checks run separately.
 
 | Input | Processes | Distinct hits in group | Added | Cumulative hits |
 | --- | ---: | ---: | ---: | ---: |
-| Ordinary menus, in-game editors, maps and original saves | 118 | 16,400 | 16,400 | 16,400 |
-| Prepared saves loaded through the menu | 18 | 9,129 | 726 | 17,126 |
-| Special entry and substituted event scripts | 6 | 8,828 | 20 | 17,146 |
+| Ordinary menus, in-game editors, maps and original saves | 118 | 16,399 | 16,399 | 16,399 |
+| Prepared saves loaded through the menu | 18 | 9,129 | 726 | 17,125 |
+| Special entry and substituted event scripts | 6 | 8,828 | 20 | 17,145 |
+| Independent compiled entry comparisons | 1 | 36,297 | 19,152 | 36,297 |
 
-| Module | Gameplay | All tests | Eligible | Gameplay gaps |
-| --- | ---: | ---: | ---: | ---: |
-| SMEDSNET | 66 | 66 | 764 | 698 |
-| CALLBACK | 67 | 67 | 351 | 284 |
-| CIV2 | 16,993 | 17,013 | 36,026 | 19,033 |
-| Total | 17,126 | 17,146 | 37,141 | 20,015 |
+| Module | Gameplay | Special | Comparisons | All tests | Eligible |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SMEDSNET | 66 | 66 | 764 | 764 | 764 |
+| CALLBACK | 67 | 67 | 351 | 351 | 351 |
+| CIV2 | 16,992 | 8,695 | 35,182 | 35,182 | 35,182 |
+| Total | 17,125 | 8,828 | 36,297 | 36,297 | 36,297 |
 
-The current build uses the [dedicated Windows fork commit](https://github.com/soarqin/pcrecomp/commit/c67cc094fe8264dc22783282f63ca9be243ff34b). The [gap review](coverage.md) covers all 89 code segments, 37 scenario save/reload pairs, 11 standalone maps, the custom world settings, city and settler controls, conquest and the two controlled script actions. [Campaign coverage by input](#campaign-coverage-by-input) documents other save changes and the direct ship display. This survey and the historical reuse review remain evidence for that build. Recheck reuse after reaching 100% All tests and repeating the paired runs.
+The current build uses the [dedicated Windows fork commit](https://github.com/soarqin/pcrecomp/commit/c67cc094fe8264dc22783282f63ca9be243ff34b). The [gap review](coverage.md) covers all 89 code segments, 37 scenario save/reload pairs, 11 standalone maps, custom world settings, city and settler controls, conquest and two controlled script actions. [Campaign coverage by input](#campaign-coverage-by-input) documents the saved positions and direct ship display.
 
 ### Retained measurements
 
-All paths are relative to the private `.work/civ2/` directory. These batches use the same 37,141 addresses.
+All paths are relative to the private `.work/civ2/` directory. Measurements through `coverage-l5d52qle` use 37,141 addresses. Later rows use the [revised inventory](coverage.md#entry-inventory).
 
 | Cases | Gameplay | All tests | Report | Change |
 | ---: | ---: | ---: | --- | --- |
@@ -80,8 +81,10 @@ All paths are relative to the private `.work/civ2/` directory. These batches use
 | 142 | 17,121 | 17,141 | `coverage-zp8dbe1t` | Local Win16 host extraction |
 | 142 | 17,121 | 17,141 | `coverage-kkx14idd` | Published pin `c67cc09` |
 | 142 | 17,126 | 17,146 | `coverage-l5d52qle` | Window management on the same pin |
+| 142 | 17,125 | 17,145 | `coverage-u4n73uzn` | Revised inventory and overlay ownership, before entry comparisons |
+| 142 | 17,125 | 36,297 | `coverage-j_qmo6tq` | All three modules compared, plus the same 142 replays |
 
-The window update adds five net gameplay hits in local CIV2 segments 74–79. The two separate window checks do not contribute to these totals.
+The first window update added five net gameplay hits in local CIV2 segments 74–79. The two separate window checks do not contribute to these totals.
 
 Before the window update, the 142 cases gained 1,688 gameplay entries relative to the 45-case set without losing any earlier gameplay addresses. The old 45-case measurement used `f7aa4db1528c87ef63e4877f619307913e577944`. Repeating those cases at official main `a21419f672449b719a658c2edcc6c2bac198eaab` preserved the gameplay hit set. Four ending screens changed along a 16-pixel scrollbar strip and 13 embedded selector words in the Alien event save changed after the host update. This comparison matched 506 of 510 frames and 70 of 71 state files. The same-sized save and matching coverage do not prove compatibility with the original loader. We retained both measurements and established a fresh baseline on the new host. No bytes or screen areas are masked in the extraction comparison.
 
@@ -100,7 +103,9 @@ Use [the repeat-run instructions](../../../docs/build.md#repeatability) with `--
 
 ### Inventory changes
 
-The previous four-run baseline was 6,301 / 37,155 (16.96%) in `coverage-jnwoomrz`. [The local linker adapter](../link.py) checks the NE fixups and entry boundaries around two data tables at CIV2-local `028:D24A–D39F` and `055:0000–001B`. Disassembling those data as code produced spurious targets `028:D394` and `055:010E`. The corrected inventory drops 14 never-executed entries and adds none. Zero unresolved direct call targets remain. This does not prove discovery of all indirect targets.
+The move from 37,141 to 36,297 labels removes [844 data labels](coverage.md#entry-inventory). All 1,349 frames, 222 save and score files and 142 inputs matched across the change. The one lost gameplay hit, `079:293E`, reads screen dimensions when GetParent returns zero. The aerial overlay now has an owner, so that replay takes the parent path instead. Both paths remain eligible for comparison.
+
+An earlier four-run baseline was 6,301 / 37,155 (16.96%) in `coverage-jnwoomrz`. [The local linker adapter](../link.py) checks the NE fixups and entry boundaries around two data tables at CIV2-local `028:D24A–D39F` and `055:0000–001B`. Disassembling those data as code produced spurious targets `028:D394` and `055:010E`. That correction dropped 14 never-executed entries and added none. Zero unresolved direct call targets remain. This does not prove discovery of all indirect targets.
 
 Comparing shared addresses with [the delta tool](../../../common/coverage_delta.py) shows 6,824 newly reached entries. Three old entries at `077:534E`, `077:535E` and `077:5538` near the fallback window procedure no longer execute after the edit control change. The no-audio case retains the device-error path in segment 79. Repeated exploratory runs also showed six variable WWII entries at `023:1CBB–1D18`. Only the named measurement is counted.
 
@@ -124,7 +129,7 @@ Comparing shared addresses with [the delta tool](../../../common/coverage_delta.
 
 ## Campaign coverage by input
 
-The [campaign suite](../tests/campaign.py) starts from new saves written during `--verify`. No fixture bytes, translated code, original data or private images are checked in. The tests refuse unknown seed digests before editing. Test a different edition only after revalidating the offsets, the input schedule and the expected outcome.
+The [campaign suite](../tests/campaign.py) starts from new saves written during `--verify`. Only synthetic register and memory inputs are checked in. Keep the saved positions, translated code, original data and private images local. The tests refuse unknown seed digests before editing. Test a different edition only after revalidating the offsets, the input schedule and the expected outcome.
 
 ### Ordinary controls
 
@@ -159,15 +164,21 @@ The named `ship-preview` event needs a verification build, the test desktop and 
 
 ### Reproducing a coverage audit
 
-Keep the private log, run folders and matching coverage folder together. The audit validates the original hit markers, bitmaps, replay scripts, menu loads and direct-entry classification. `cases.csv` shows the number of addresses outside the earlier gameplay set and the number unique to a single case. Unique counts use all retained runs, including the direct test. A zero can be a necessary boundary control.
+Keep each private log, run folders and corresponding reports together. The [audit](../tests/audit_campaign.py) verifies hit markers, bitmaps, replay scripts, menu loads and direct-entry classification. The two inventory names below refer to the retained runs in this worktree. Use the paths printed by your builds for a new measurement. Only compare gameplay bitmaps directly when both inventories match.
 
 ```powershell
 $python = ".work\tools\windows-x86_64\venv\Scripts\python.exe"
-& $python -m games.civ2.tests.audit_campaign .work/civ2/coverage-p0_eo3zf .work/civ2/coverage-kkx14idd .work/civ2/pinned-cov.log
-& $python -m games.civ2.tests.survey .work/civ2/coverage-kkx14idd
-& $python games/civ2/tests/compare_runs.py .work/civ2/pinned-cov.log .work/civ2/pinned-reg.log
-& $python -m games.civ2.tests.parity .work/civ2/complete-cov.log .work/civ2/pinned-cov.log
+$game = "D:\Games\Civ2"
+.\build.cmd civ2 --game $game --verify --coverage *> .work/full-cov.log
+.\build.cmd civ2 --game $game --verify *> .work/full-reg.log
+$report = ".work/civ2/coverage-j_qmo6tq"
+& $python common/coverage_delta.py .work/civ2/coverage-l5d52qle $report
+& $python -m games.civ2.tests.audit_campaign .work/civ2/coverage-u4n73uzn $report .work/full-cov.log
+& $python -m games.civ2.tests.survey $report
+& $python games/civ2/tests/compare_runs.py .work/full-cov.log .work/full-reg.log
 ```
+
+Both verification modes produce a private `probes.tsv`. The comparison script requires distinct files and compares them byte for byte alongside the replay artifacts. Check the integer totals in `summary.csv` and both `untested.txt` and `excluded.txt`. For the optional reverse-order check on a fresh measurement, run `& $python -m games.civ2.tests.paths $game .work/civ2/generated $report --reverse` with the matching generated tree and `probe.dll`. Compare the headers and reverse the data rows of `reverse.tsv` before comparing them to `probes.tsv`.
 
 ### Recheck a single prepared case
 
@@ -190,18 +201,28 @@ $python = ".work\tools\windows-x86_64\venv\Scripts\python.exe"
 
 ## pcrecomp reuse review
 
+### Review after the entry audit
+
+The updated generator still uses `generate_ne` and the pinned module order, CPU, stack helpers, entry dispatch and selector step. There are no added seeds, switch rules, post-generation C rewrites or changes to the player dispatch table. The verification probe links the player's compiled objects and uses the existing entry trace. [Swordman's PE32 probe](../../swordman/tests/probe.c) also checks the requested dispatch and stops at transfers. NE segment maps, import fixups, far frames and the floating-point model require different checks.
+
+Keep the Borland record recognizer in Civ2. Its proof depends on the exact class pointers, registration calls and layouts in this revision. The pinned Win16 host supports CivNet's child popups. Civ2 uses owned top-level dialogs, a separate aerial overlay and an application-specific exit flag. The host's general window behavior and CPU helpers remain unchanged.
+
+The comparison at `CIV2 001:01AF` found a candidate for the Windows fork. The pinned NE emitter produces comments for control-word loads and stores. The Win16 CPU already holds `fpu_control`, and the PE32 lifter implements memory transfers for these instructions. The [local adapter](../link.py) handles the two stores and four loads in the verified conversion routines with BP-relative operands. The [synthetic reproducer](../tests/test_paths.py) checks both forms. A general implementation also needs other addressing modes and a review of rounding behavior. This port establishes the control-word transfers only. No fork publication or pin change was made.
+
+### Earlier handoff
+
 The pre-extraction baseline uses `a21419f672449b719a658c2edcc6c2bac198eaab`. The logs `complete-cov.log` and `complete-reg.log` record 142 runs each. All 1,349 frames, 222 saves and score files, event substitutions and input scripts matched byte for byte.
 
 ### Ownership after review
 
-The DLL-first setup still uses `ne_link` and `RecompGame`, as in the Win16 family that includes Catz and CivNet. Comparing the generator, dispatch, CPU helpers, direct-call boundaries and the related host implementations identified no new instruction, stack rule, generic switch pattern, emitted C rewrite or entry seed. The candidate changes are confined to the Win16 host and a synthetic test.
+At the original handoff, the DLL-first setup used `ne_link` and `RecompGame`, as in the Win16 family that includes Catz and CivNet. Comparing the generator, dispatch, CPU helpers, direct-call boundaries and the related host implementations identified no new instruction, stack rule, generic switch pattern, emitted C rewrite or entry seed. The candidate changes are confined to the Win16 host and a synthetic test.
 
 | Owner | Decision and evidence |
 | --- | --- |
 | Official base | Reuse the upstream WinG object disposal and bitmap orientation, DrawText handling and USER services. Eliminate overlapping local implementations. The clean pre-extraction runs exercise the resulting host. |
 | Windows fork | Reserve the guest palette range, recycle deleted slots, honor the declared color count and implement nearest-index lookup. Preserve the window owning a redirected screen DC. Marshal signed rectangles and optional clip areas for UnionRect and ScrollWindow. Add an opt-in `custom_controls` field so a port can own derived controls without intercepting GetClassInfoA. |
 | Windows Ports | The launcher, private copies, test desktops, address reports, pin validation, replay checks and source-only packaging apply across ports. |
-| Civ2 | The two Borland relocation tables require exact fixup checks in [link.py](../link.py). Moving them to the NE decoder would risk treating a different program's code pointers as data. Class names, control messages and procedures, disc layout, paths, codec and clock policy, saves, editor commands and special entry remain local. |
+| Civ2 | The Borland exception and type records require exact fixup checks in [link.py](../link.py). Moving them to the NE decoder would risk treating a different program's code pointers as data. Class names, control messages and procedures, disc layout, paths, codec and clock policy, saves, editor commands and special entry remain local. |
 
 The game-free `tools/ne/win16_host_test.c` exercises the fork headers without a game. It cycles a slot 1,024 times with adjacent palettes occupied, covers table exhaustion and invalid handles, tests color ties and padding, and checks aliased and empty rectangles, null pointers, negative movement, four clipping combinations, screen and redirected DC ownership, and PASCAL cleanup sizes. The synthetic NE code map runs separately. Six optional comparisons with other local binaries and IDA exports were skipped because the required pairs were unavailable. No other Win16 game was used to validate the extraction.
 

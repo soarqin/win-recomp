@@ -11,13 +11,15 @@ from .smoke import check as smoke, run_case, MENU, SCREENS
 
 
 def check(exe, game, work):
-    from . import private
+    from . import paths, private
+    compared = paths.check(exe, game, work)
     private.snapshot = private.Snapshot(exe, game, work)
     try:
-        return suite(exe, game, work)
+        suite(exe, game, work)
     finally:
         snapshot, private.snapshot = private.snapshot, None
         snapshot.check()
+    return compared
 
 
 def windows(exe, work, tutorial):
