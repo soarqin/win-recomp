@@ -1,12 +1,12 @@
 # Civ2 save survey
 
-**Coverage status is In progress.** The retained tests cover 17,141 of 37,141 entries. See the [completion checks](../../../docs/adding-a-game.md#completion-checks).
+**Coverage status is In progress.** The retained tests cover 17,146 of 37,141 entries. See the [completion checks](../../../docs/adding-a-game.md#completion-checks).
 
 This review covers one Chinese 2.7.8l Scenario Editor installation on Windows x64. The survey checks repeatable single-player states loaded by the supplied program. Its scope excludes multiplayer sessions, hardware fault injection and a complete playthrough without prepared positions. **All lifted entries remain in the denominator**, including code outside those test conditions. See the [measurement and reproducible commands](port.md#current-measurement).
 
 ## Evidence by input
 
-The 32 ordinary cases outside the scenario and map sweeps cover 15,032 entries. Adding the 37 scenario pairs reaches 16,335. The 11 standalone maps and one custom world bring that to 16,395. Eighteen prepared positions bring gameplay to 17,121. The six special processes add 20 entries to the union. These contributions depend on the order of the groups.
+The 32 ordinary cases outside the scenario and map sweeps cover 15,038 entries. Adding the 37 scenario pairs reaches 16,340. The 11 standalone maps and one custom world bring that to 16,400. Eighteen prepared positions bring gameplay to 17,126. The six special processes add 20 entries to the union. These contributions depend on the order of the groups.
 
 - [Scenario pairs](../tests/scenarios.py) validate the complete installed list, file digests, trigger counts, dialog sequences, save lengths and event block offsets. Each pair saves alongside its scenario, starts a new process, selects only that save, checks the rules lookup where applicable and opens the advisor. The 419 trigger declarations are a file inventory. They do not measure conditions executed. Of the 37 first halves, 16 have at least one hit unique to that replay. Only three reloads have any unique hits, totalling 19. The rest still check restoration and resource paths.
 - [Maps](../tests/maps.py) verify all standalone map hashes against the directory listing and compare dimensions against a newly written save. The separate custom game checks land, shape, climate, temperature and age before difficulty selection. The last batch gained 57 gameplay entries relative to the 130-run set including prepared saves. Six of the former special-only hits now have ordinary coverage.
@@ -35,7 +35,7 @@ Generate this table with [survey.py](../tests/survey.py) after [audit_campaign.p
 | CIV2 53–61 | 864 | 788 | 053:0000 | 3 |
 | CIV2 62–68 | 1,569 | 1,130 | 062:0017 | 0 |
 | CIV2 69–73 | 55 | 1,098 | 069:0000 | 0 |
-| CIV2 74–79 | 1,746 | 3,605 | 074:0036 | 0 |
+| CIV2 74–79 | 1,751 | 3,600 | 074:0036 | 0 |
 | CIV2 80–85 | 103 | 625 | 080:0000 | 0 |
 
 ## Disposition of remaining groups

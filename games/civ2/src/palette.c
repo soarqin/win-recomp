@@ -116,3 +116,20 @@ int civ_io(CPU *cpu) {
     }
     return 0;
 }
+
+/* Each growing 8-bit WinG bitmap otherwise leaves a slightly smaller, unusable
+ * block in the Win16 free list on every mouse move. */
+int civ_resize_space(CPU *cpu, unsigned bytes) {
+    if (!bytes || bytes > 3 * 1024 * 1024) return 0;
+    for (int i = 0; i < fl_n; ++i)
+        if (fl_size[i] >= bytes) return 1;
+    if (fl_n == MAX_FREE || cpu->heap_next >= cpu->heap_end) return 0;
+    unsigned capacity = 512 * 1024;
+    while (capacity < bytes) capacity *= 2;
+    if (capacity > 3 * 1024 * 1024) capacity = 3 * 1024 * 1024;
+    if (cpu->heap_end - cpu->heap_next < capacity + 2 * 1024 * 1024) return 0;
+    uint16_t sel = galloc(cpu, capacity);
+    if (!sel) return 0;
+    gfree(cpu, sel);
+    return 1;
+}

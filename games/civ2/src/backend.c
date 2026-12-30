@@ -10,6 +10,7 @@
 #define USER_SENDMESSAGE host_send
 #define USER_PEEKMESSAGE host_peek
 #define USER_SETFOCUS host_setfocus
+#define USER_DEFWINDOWPROC host_default
 #include <windows.h>
 static ATOM register_class(const WNDCLASSA *);
 static HFONT civ_font(const LOGFONTA *);
@@ -36,11 +37,36 @@ static HFONT civ_font(const LOGFONTA *);
 static uint16_t drive_list;
 #undef USER_PEEKMESSAGE
 #undef USER_SETFOCUS
+#undef USER_DEFWINDOWPROC
 #undef CreateFontIndirectA
 #include "replay.h"
 #ifdef CIV2_VERIFY
 #include "../tests/entries.h"
+#include "../tests/windows.h"
 #endif
+
+static int frame_closed;
+
+static int module_window(HWND h) {
+    char cls[32];
+    return g_main_hwnd && GetParent(h) == g_main_hwnd && (GetWindowLongA(h, GWL_STYLE) & WS_CHILD)
+        && GetClassNameA(h, cls, sizeof cls) && !strcmp(cls, "MSWindowClass");
+}
+
+void USER_DEFWINDOWPROC(CPU *cpu) {
+    if (b_a16(cpu, 6) != WM_NCHITTEST) {
+        host_default(cpu);
+        return;
+    }
+    HWND h = get_hwnd(b_a16(cpu, 8));
+    POINT o = vscreen_origin();
+    LPARAM pt = MAKELPARAM((int16_t)b_a16(cpu, 0) + o.x, (int16_t)b_a16(cpu, 2) + o.y);
+    LRESULT hit = h ? DefWindowProcA(h, WM_NCHITTEST, b_a16(cpu, 4), pt) : HTNOWHERE;
+    if (hit == HTBORDER && module_window(h)) hit = HTCLIENT;
+    cpu->ax = LOWORD(hit);
+    cpu->dx = HIWORD(hit);
+    b_ret(cpu, 10);
+}
 
 void USER_SHOWWINDOW(CPU *cpu) {
     if (getenv("WINPORT_TEST") && getenv("WINPORT_REFERENCE") && b_a16(cpu, 0) == SW_MAXIMIZE) {
@@ -92,14 +118,26 @@ void USER_PEEKMESSAGE(CPU *cpu) {
         active = replay_init(NULL, NULL, NULL);
         recording = getenv("RECOMP_RECORD") != NULL;
     }
+    if (frame_closed) {
+#ifdef CIV2_VERIFY
+        if (active) {
+            for (int i = 1; i < g_nhwnd; ++i)
+                if (IsWindowVisible(g_hwnd[i])) exit(49);
+            fprintf(stderr, "[window] frame closed\n");
+        }
+#endif
+        exit(0);
+    }
     ++frame;
     extern void civ_wave_poll(CPU *);
     civ_wave_poll(cpu);
     /* A native timer message contains a 64-bit TIMERPROC. Consume it
      * before the Win16 MSG serializer truncates the callback pointer. */
     MSG timer;
-    if (PeekMessageA(&timer, (HWND)-1, WM_TIMER, WM_TIMER, PM_REMOVE))
-        DispatchMessageA(&timer);
+    if (PeekMessageA(&timer, (HWND)-1, WM_TIMER, WM_TIMER, PM_REMOVE)) {
+        if (timer.message == WM_QUIT) PostQuitMessage((int)timer.wParam);
+        else DispatchMessageA(&timer);
+    }
     if (active) {
 #ifdef CIV2_VERIFY
         replay_timers(frame);
@@ -117,6 +155,7 @@ void USER_PEEKMESSAGE(CPU *cpu) {
                 exit(0);
             }
 #ifdef CIV2_VERIFY
+            if (getenv("WINPORT_TEST") && window_event(event)) continue;
             if (getenv("WINPORT_TEST") && sscanf(event, "menu %d %d", &x, &y) == 2) {
                 HWND root = GetAncestor(GetFocus(), GA_ROOT);
                 HMENU group = GetSubMenu(GetMenu(root), x);
@@ -183,12 +222,122 @@ void USER_PEEKMESSAGE(CPU *cpu) {
     }
 }
 
-/* The host menu renderer passes native pointers with the private UAH
- * messages. They cannot make a round trip through a Win16 LPARAM. */
+static HWND dismissing;
+static int confirming;
+
+static void cancel_popup(HWND popup) {
+    HWND focus = GetFocus();
+    if (!IsChild(popup, focus)) {
+        SetActiveWindow(popup);
+        focus = GetFocus();
+        if (!IsChild(popup, focus)) focus = popup;
+    }
+    PostMessageA(focus, WM_KEYDOWN, VK_ESCAPE, 1);
+    PostMessageA(focus, WM_KEYUP, VK_ESCAPE, 0xc0000001);
+}
+
+static LRESULT close_frame(HWND h) {
+    if (confirming) return 0;
+    HWND popup = GetWindow(h, GW_ENABLEDPOPUP);
+    if (g_frame_disabled && popup && popup != h) {
+        dismissing = popup;
+        cancel_popup(popup);
+        return 0;
+    }
+    uint16_t ps, po;
+    hwnd_proc(h, &ps, &po);
+    confirming = 1;
+    LRESULT result = call_guest_wndproc(ps, po, hwnd_guest(h), WM_CLOSE, 0, 0);
+    confirming = 0;
+    /* In 2.7.8l only the affirmative branch calls 53:007B to end the session. */
+    if (!mem_read8(g_cpu, 124, 0x91e8) && IsWindow(h)) DestroyWindow(h);
+    return result;
+}
+
+/* Use a separate Win16 stack frame for each synchronous, possibly nested message. */
+static void module_message(uint16_t id, UINT msg, uint16_t *words, unsigned n) {
+    uint16_t sp = g_cpu->sp, s = g_cpu->ss;
+    uint16_t p = sp - 2 * n;
+    g_cpu->sp = p;
+    for (unsigned i = 0; i < n; ++i) mem_write16(g_cpu, s, p + 2 * i, words[i]);
+    call_guest_wndproc(g_hwnd_proc_seg[id], g_hwnd_proc_off[id], id, msg, 0, MAKELONG(p, s));
+    for (unsigned i = 0; i < n; ++i) words[i] = mem_read16(g_cpu, s, p + 2 * i);
+    g_cpu->sp = sp;
+}
+
+static int module_limits(uint16_t id, MINMAXINFO *info) {
+    RECT parent;
+    if (!GetClientRect(g_main_hwnd, &parent)) return 0;
+    uint16_t limits[10] = {0};
+    module_message(id, WM_GETMINMAXINFO, limits, 10);
+    if (!limits[8] || !limits[9] || limits[6] > limits[8] || limits[7] > limits[9]) return 0;
+    info->ptMinTrackSize = (POINT){limits[6], limits[7]};
+    info->ptMaxTrackSize.x = max(limits[6], min(limits[8], min(parent.right, 2048)));
+    info->ptMaxTrackSize.y = max(limits[7], min(limits[9], min(parent.bottom, 1536)));
+    return 1;
+}
+
+static void module_position(uint16_t id, WINDOWPOS *pos) {
+    if (!(pos->flags & SWP_NOZORDER)) {
+        uint16_t after = hwnd_guest(pos->hwndInsertAfter);
+        uint16_t fields[] = {id, after, pos->x, pos->y, pos->cx, pos->cy, pos->flags};
+        module_message(id, WM_WINDOWPOSCHANGING, fields, 7);
+        HWND sibling = get_hwnd(fields[1]);
+        if (fields[1] != after && sibling && sibling != pos->hwnd && GetParent(sibling) == g_main_hwnd)
+            pos->hwndInsertAfter = sibling;
+    }
+    if (pos->flags & SWP_NOSIZE) return;
+    MINMAXINFO info;
+    if (!module_limits(id, &info)) return;
+    pos->cx = max(info.ptMinTrackSize.x, min(info.ptMaxTrackSize.x, pos->cx));
+    pos->cy = max(info.ptMinTrackSize.y, min(info.ptMaxTrackSize.y, pos->cy));
+    extern int civ_resize_space(CPU *, unsigned);
+    if (!civ_resize_space(g_cpu, ((pos->cx + 3u) & ~3u) * pos->cy)) pos->flags |= SWP_NOSIZE;
+}
+
 static LRESULT CALLBACK civ_window(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
-    if (msg >= 0x0090 && msg <= 0x0095) return DefWindowProcA(h, msg, wp, lp);
+    /* UAH menu and tracking messages contain native pointers. */
+    if ((msg >= 0x0090 && msg <= 0x0095) || msg == WM_MOVING || msg == WM_SIZING ||
+        (msg == WM_SETCURSOR && LOWORD(lp) != HTCLIENT))
+        return DefWindowProcA(h, msg, wp, lp);
+    if (msg == WM_NCHITTEST) {
+        /* MSWindowClass compares the point with GetWindowRect in the guest's screen space. */
+        if (!hwnd_guest(h)) return DefWindowProcA(h, msg, wp, lp);
+        POINT o = vscreen_origin();
+        lp = MAKELPARAM((int16_t)LOWORD(lp) - o.x, (int16_t)HIWORD(lp) - o.y);
+    }
+    if (h == g_main_hwnd) {
+        if (msg == WM_CLOSE || (msg == WM_SYSCOMMAND && (wp & 0xfff0) == SC_CLOSE))
+            return close_frame(h);
+        if (g_frame_disabled) {
+            if (msg == WM_COMMAND && !lp) {
+                HWND popup = GetWindow(h, GW_ENABLEDPOPUP);
+                if (popup && popup != h) SetActiveWindow(popup);
+                return 0;
+            }
+            if (msg == WM_NCLBUTTONDOWN && wp == HTCLOSE) return DefWindowProcA(h, msg, wp, lp);
+            if (msg == WM_MOUSEACTIVATE && LOWORD(lp) != HTCLOSE)
+                return LOWORD(lp) == HTCAPTION ? MA_NOACTIVATE : MA_NOACTIVATEANDEAT;
+        }
+    } else if (msg == WM_CLOSE && (GetWindowLongA(h, GWL_STYLE) & WS_POPUP)) {
+        cancel_popup(h);
+        return 0;
+    }
+    if ((msg == WM_GETMINMAXINFO || msg == WM_WINDOWPOSCHANGING) && lp && IsWindowVisible(h) && module_window(h)) {
+        uint16_t id = hwnd_guest(h);
+        if (id && g_hwnd_proc_seg[id]) {
+            if (msg == WM_WINDOWPOSCHANGING) module_position(id, (WINDOWPOS *)lp);
+            else if (module_limits(id, (MINMAXINFO *)lp)) return 0;
+        }
+    }
     LRESULT result = host_wndproc(h, msg, wp, lp);
+    if (msg == WM_NCHITTEST) return (int16_t)result;
     if (msg == WM_NCDESTROY) {
+        if (h == g_main_hwnd) frame_closed = 1;
+        if (h == dismissing) {
+            dismissing = NULL;
+            if (!frame_closed) PostMessageA(g_main_hwnd, WM_CLOSE, 0, 0);
+        }
 #ifdef CIV2_VERIFY
         for (int i = 0; i < 16; ++i) if (timers[i].hwnd == h) timers[i].hwnd = NULL;
 #endif
@@ -332,7 +481,18 @@ void USER_CREATEWINDOW(CPU *cpu) {
     if (b_a16(cpu, 28)) b_asciiz(cpu, b_a16(cpu, 28), b_a16(cpu, 26), cls, sizeof cls);
     int list = !_stricmp(cls, "LISTBOX") && b_a16(cpu, 6) == 100;
     uint16_t control = b_a16(cpu, 6);
+    HWND owner = get_hwnd(b_a16(cpu, 8));
+    DWORD style = b_a32(cpu, 18);
     host_create_window(cpu);
+    if (cpu->ax && (style & WS_POPUP) && !(style & WS_CHILD) && owner) {
+        HWND popup = get_hwnd(cpu->ax);
+        POINT o = vscreen_origin();
+        RECT r;
+        SetWindowLongPtrA(popup, GWLP_HWNDPARENT, (LONG_PTR)GetAncestor(owner, GA_ROOT));
+        if (GetWindowRect(popup, &r))
+            SetWindowPos(popup, NULL, r.left + o.x, r.top + o.y, 0, 0,
+                         SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
     if (cpu->ax && (!_stricmp(cls, "MSComboBoxClass") || !_stricmp(cls, "MSListBoxClass")))
         SetWindowLongPtrA(get_hwnd(cpu->ax), GWLP_ID, control);
     if (list) drive_list = cpu->ax;

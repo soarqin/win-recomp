@@ -23,6 +23,16 @@ Use [the builder](../../../docs/build.md) and a private directory with `Civ2Port
 - An optical drive can supply the original CD. For a private copy of the data track set `$env:WINPORT_CD = "X:\CIV2"` or use the disc root. This exposes the directory as guest drive D. The test points it at a fresh player-supplied installation to exercise the media probe. Real audio CD tracks, disc changes and physical drive playback have not been verified. No music or media is fetched.
 - The interactive game uses the host clock. Tests use fixed DOS and BIOS dates and a 16 ms guest clock. In verification builds the two periodic UI timers follow the replay poll counter. Other native timers still run asynchronously. An independent silent 22,050 Hz stereo device probe reached WHDR_DONE and closed cleanly. Real speaker output, lip sync and every cutscene still need listening tests.
 
+## Window management
+
+The startup menu and setup dialogs are modal. While Civ2 disables the frame, its menu cannot start another command. The frame's close button cancels the active setup dialog through the game's Escape handler. During play the original exit question still appears. Choosing No keeps the session open. Choosing Yes closes the frame and its owned windows, then ends the process on the next message poll.
+
+The Win16 host reports window rectangles relative to the frame's client origin. Civ2 compares those rectangles with the point in `WM_NCHITTEST`. The adapter converts the point on entry and reverses the conversion for the native default procedure. The game still chooses the title, resize edges and client area. For panel stacking and tracking limits, the adapter passes Win16 copies of `WINDOWPOS` and `MINMAXINFO` to the original handlers.
+
+Each panel can grow to the frame's client area, up to 2048 × 1536, subject to its own minimum size. Three 3840 × 2160 panels exhausted the 24 MiB guest heap in a tutorial replay. The port reserves reusable blocks of up to 3 MiB for the indexed surfaces and leaves 2 MiB for other allocations when growing the pool. If a resize cannot fit, the panel keeps its size.
+
+The [window checks](../tests/windows.h) run on private desktops during `--verify`. They exercise the startup menu, world setup, tutorial panels after a frame move, stacking, repeated and oversized resize requests, both answers to the exit question and process termination. These two processes exit through the window manager and are independent of the save survey. The checks use Windows messages and window positions. Physical mouse tracking across monitors and mixed DPI remain unverified. The dialog policy, session flag cleared by 53:007B and WinG budget belong to this revision of Civ2. The pcrecomp pin is unchanged.
+
 ## Original frame comparison
 
 ```powershell
@@ -39,20 +49,20 @@ This comparison uses the original under winevdm on modern Windows. It does not e
 
 ### Current measurement
 
-**Coverage status is In progress.** All tests still lacks 20,000 entries. Start with the untested entries in the first code segment and compare their translated paths. Windows x64, Chinese 2.7.8l Scenario Editor build of 21 October 1997. The 142-process single-player survey covers **17,121 / 37,141 gameplay entries (46.10%)** and **17,141 / 37,141 in All tests (46.15%)**. No exclusions or whole-entry comparisons. The 9,092 instruction comparisons against Unicorn, CPU, MMX and replay tests run separately.
+**Coverage status is In progress.** All tests still lacks 19,995 entries. Start with the untested entries in the first code segment and compare their translated paths. Windows x64, Chinese 2.7.8l Scenario Editor build of 21 October 1997. The 142-process single-player survey covers **17,126 / 37,141 gameplay entries (46.11%)** and **17,146 / 37,141 in All tests (46.16%)**. No exclusions or whole-entry comparisons. The 9,092 instruction comparisons against Unicorn, CPU, MMX and replay tests run separately.
 
 | Input | Processes | Distinct hits in group | Added | Cumulative hits |
 | --- | ---: | ---: | ---: | ---: |
-| Ordinary menus, in-game editors, maps and original saves | 118 | 16,395 | 16,395 | 16,395 |
-| Prepared saves loaded through the menu | 18 | 9,125 | 726 | 17,121 |
-| Special entry and substituted event scripts | 6 | 8,824 | 20 | 17,141 |
+| Ordinary menus, in-game editors, maps and original saves | 118 | 16,400 | 16,400 | 16,400 |
+| Prepared saves loaded through the menu | 18 | 9,129 | 726 | 17,126 |
+| Special entry and substituted event scripts | 6 | 8,828 | 20 | 17,146 |
 
 | Module | Gameplay | All tests | Eligible | Gameplay gaps |
 | --- | ---: | ---: | ---: | ---: |
 | SMEDSNET | 66 | 66 | 764 | 698 |
 | CALLBACK | 67 | 67 | 351 | 284 |
-| CIV2 | 16,988 | 17,008 | 36,026 | 19,038 |
-| Total | 17,121 | 17,141 | 37,141 | 20,020 |
+| CIV2 | 16,993 | 17,013 | 36,026 | 19,033 |
+| Total | 17,126 | 17,146 | 37,141 | 20,015 |
 
 The current build uses the [dedicated Windows fork commit](https://github.com/soarqin/pcrecomp/commit/c67cc094fe8264dc22783282f63ca9be243ff34b). The [gap review](coverage.md) covers all 89 code segments, 37 scenario save/reload pairs, 11 standalone maps, the custom world settings, city and settler controls, conquest and the two controlled script actions. [Campaign coverage by input](#campaign-coverage-by-input) documents other save changes and the direct ship display. This survey and the historical reuse review remain evidence for that build. Recheck reuse after reaching 100% All tests and repeating the paired runs.
 
@@ -69,8 +79,11 @@ All paths are relative to the private `.work/civ2/` directory. These batches use
 | 142 | 17,121 | 17,141 | `coverage-w6a649zl` | Map batch and pre-extraction baseline |
 | 142 | 17,121 | 17,141 | `coverage-zp8dbe1t` | Local Win16 host extraction |
 | 142 | 17,121 | 17,141 | `coverage-kkx14idd` | Published pin `c67cc09` |
+| 142 | 17,126 | 17,146 | `coverage-l5d52qle` | Window management on the same pin |
 
-The 142 cases gained 1,688 gameplay entries relative to the 45-case set without losing any earlier gameplay addresses. The old 45-case measurement used `f7aa4db1528c87ef63e4877f619307913e577944`. Repeating those cases at official main `a21419f672449b719a658c2edcc6c2bac198eaab` preserved the gameplay hit set. Four ending screens changed along a 16-pixel scrollbar strip and 13 embedded selector words in the Alien event save changed after the host update. This comparison matched 506 of 510 frames and 70 of 71 state files. The same-sized save and matching coverage do not prove compatibility with the original loader. We retained both measurements and established a fresh baseline on the new host. No bytes or screen areas are masked in the extraction comparison.
+The window update adds five net gameplay hits in local CIV2 segments 74–79. The two separate window checks do not contribute to these totals.
+
+Before the window update, the 142 cases gained 1,688 gameplay entries relative to the 45-case set without losing any earlier gameplay addresses. The old 45-case measurement used `f7aa4db1528c87ef63e4877f619307913e577944`. Repeating those cases at official main `a21419f672449b719a658c2edcc6c2bac198eaab` preserved the gameplay hit set. Four ending screens changed along a 16-pixel scrollbar strip and 13 embedded selector words in the Alien event save changed after the host update. This comparison matched 506 of 510 frames and 70 of 71 state files. The same-sized save and matching coverage do not prove compatibility with the original loader. We retained both measurements and established a fresh baseline on the new host. No bytes or screen areas are masked in the extraction comparison.
 
 ### Previous baseline
 

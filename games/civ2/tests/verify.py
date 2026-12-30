@@ -2,6 +2,7 @@
 import os
 import shutil
 import struct
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 from common.tests.differential import compare_ne
@@ -17,6 +18,40 @@ def check(exe, game, work):
     finally:
         snapshot, private.snapshot = private.snapshot, None
         snapshot.check()
+
+
+def windows(exe, work, tutorial):
+    from common import replay
+    from . import private
+
+    start = MENU + """
+5200 window modal
+5500 click 28 35 12
+7000 shot 31 world.bmp
+7500 window close"""
+    play = tutorial + """
+18500 window panels
+110000 window close
+115000 key 0 13
+120000 shot 34 resumed.bmp
+125000 window close
+130000 key 0 40
+135000 key 0 13"""
+    for events in (start, play):
+        run = replay.directory(work, "windows-")
+        private.snapshot.stage(run, events)
+        (run / "input.txt").write_text(events + "\n", encoding="ascii")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("RECOMP_", "WINPORT_"))}
+        env.update(WINPORT_TEST="1", RECOMP_WATCHDOG_SECS="25")
+        log = run / "windows.log"
+        with log.open("wb") as output:
+            result = subprocess.run([run / exe.name, "--replay", "input.txt"], cwd=run, env=env,
+                                    stdout=output, stderr=subprocess.STDOUT, timeout=30)
+        data = log.read_bytes()
+        if (result.returncode or events.splitlines()[-1].encode() not in data or
+                b"[window] frame closed" not in data or b"galloc(" in data):
+            raise AssertionError(f"Window regression (status {result.returncode}): {log}")
+    print("Modal menu, panel hit tests, repeated resize and frame shutdown passed.")
 
 
 def suite(exe, game, work):
@@ -84,6 +119,7 @@ def suite(exe, game, work):
 13000 shot 41 guide.bmp
 13500 key 0 13
 18000 shot 34 map.bmp"""
+    windows(exe, work, tutorial)
     views = SCREENS | {"select": (220, 241), "level": (320, 106),
                        "guide": (484, 130), "map": (460, 478)}
     save = tutorial + """

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep dialogs above their owner and block menu commands while Civ2 disables the frame. Closing the frame now dismisses setup dialogs or asks for confirmation during play.
+- Restore panel dragging and edge resizing after the frame moves. Honor the game's panel stacking and minimum sizes, and reserve reusable WinG space for resizing.
+
 - Use the fork’s logical palettes, USER rectangles, window scrolling, DC tracking and opt-in custom controls. Keep the application-specific translators local.
 
 - Verify 37 nested scenario save and reload pairs, 11 standalone maps, custom worlds, settlement orders, city views, a constructed conquest and two controlled event actions.
