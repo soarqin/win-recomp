@@ -21,7 +21,11 @@ Use `common.windows.checked_file` and `image_kind` before applying offsets. Reco
 
 Add a CMake executable matching `TARGET`. Resolve files relative to the executable. Preserve guest paths and restrict writes to expected saves and configuration. Keep all game-derived builds and packages private.
 
-Trace input from the host queue through the window procedure to the guest reader. Exercise a quick tap, a held key, two clicks, a modifier chord, drag, focus loss and resize. Check client versus screen coordinates and scale once. Verify ANSI text and input under the edition's code page. Keep native pointers outside Win16 LPARAMs.
+Trace input from the host queue through the window procedure to the guest reader. Exercise a quick tap, a held key, two clicks, a modifier chord and focus loss. Verify ANSI text and input under the edition's code page.
+
+Identify the main frame, child windows and owned popups. Check which windows the guest disables during a dialog and which close request ends the game. Trace hit-test points and window rectangles through host screen, guest screen and client coordinates, including the return path to the native default procedure. Apply scaling once per conversion.
+
+Keep native pointers outside Win16 LPARAMs. If the guest handles positioning or sizing messages, translate the structures and copy its changes back. Verify the result with the [window regression checks](#window-regression-checks).
 
 Compare menus, palette, sound effects, movies, file failures and disc changes with the original. Follow [media and packaging checks](packaged-platforms.md).
 
@@ -36,6 +40,18 @@ Use [the pinned checkers](port-reference.md#differential-checks). Compare regist
 Choose a progress counter such as presents, virtual ticks or message polls. Bind inputs and checkpoints to it through `runtime/replay`. Virtualize clocks where needed. Avoid wall-time key delivery. Require explicit end, clean exit, meaningful checkpoints and no dispatch misses or application errors. Repeat from the same initial state. Inspect frames before adopting hashes and document fonts, locale, DPI and variable timers.
 
 When a Win16 original runs under winevdm, expose the optional `--test --reference` path through `tests/reference.py`. Capture only the child process on a private desktop. Match dialog identities, client rectangles, palette, locale and input state. Reject empty frames and preserve numerical differences. Separate original comparisons from port-to-port replay checks. See [the setup](build.md#optional-civ2-playback-and-reference-tools).
+
+### Window regression checks
+
+Automate the applicable cases in the port's `--verify` suite and check any remaining interactions manually. Check the next user action after each transition. A screenshot can look correct while another window receives the input.
+
+- **Stacking.** Overlap two windows and activate each in turn. Check which one is on top and which receives a click in the overlap. Sending a click directly to a chosen control bypasses window selection.
+- **Modal dialogs.** Try a menu command on a disabled owner and verify that it cannot open a competing dialog. If the game allows nested dialogs, open and dismiss the inner one. In both cases check focus and use a button and a keyboard action in the original dialog.
+- **Move and resize.** Move the frame away from the screen origin and repeat the same local hit tests. Include negative screen coordinates where possible. Check the title bar, client area, each edge and each corner. Drag the title and verify that only the position changes. Drag an edge or corner and check which sides move. A direct resize request alone skips hit testing.
+- **Resize limits.** Grow and shrink in small steps, then request an oversized surface with other panels open. Check the resulting bounds, redraw and input. Watch for allocation failures and resource use that keeps growing across identical cycles. Derive limits from the port's layout and memory budget.
+- **Close and exit.** Close a secondary window and continue playing. Request frame closure with a dialog open and during play. Where prompted, cancel and verify that play resumes, then confirm. For an accepted exit, check that the game's windows disappear and the process exits cleanly before the watchdog fires.
+
+Run shutdown cases in a fresh process without a scripted `end` that terminates the game. Check that the final close or confirmation reached the game before accepting the exit status. Record these results separately from gameplay coverage. Note which checks used synthetic messages and which used physical input.
 
 ### Extend gameplay coverage
 

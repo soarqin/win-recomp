@@ -40,6 +40,8 @@ Use the [supported local-data edition](../games/swordman/docs/port.md). Leave CD
 
 The smoke test starts without saves. Full verification checks for matching private camp and battle saves and reports skipped cases. Both verification modes run the [compiled entry comparisons](../games/swordman/docs/coverage.md#compiled-entry-comparisons) in a separate process. Retain the two `probes.tsv` paths printed in the logs. The [Swordman audit](../games/swordman/docs/coverage.md#reproduction) checks the exact case set, file and frame parity, and the full inventory against both reports. A partial suite cannot serve as its baseline even if all entry comparisons passed.
 
+When changing an existing port's window or input handling, run `--verify` and review the [window regression checks](adding-a-game.md#window-regression-checks) for interactions the suite misses. Record any untested cases in the port notes.
+
 ## Environment and reuse
 
 The launchers pin uv 0.12.13 and check its download SHA-256. uv installs managed Python 3.12, Capstone, pefile, Unicorn, pygit2, CMake, Ninja and Zig from `uv.lock`. Windows uses x64 Python including on Arm. All stay under `.work/tools/<host>/`. No global compiler, IDA installation, emulator or changes to PATH are required. On a Unix checkout without executable mode run `sh build.sh …`. The first run needs access to the uv release, Python packages, pcrecomp, Wine and libmspack. Reuse the same checkout to reuse downloads and Zig caches.
