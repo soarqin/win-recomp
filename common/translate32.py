@@ -41,6 +41,8 @@ def generate_pe(out, image, *, seeds=()):
 #ifdef RECOMP_TRACE
 void recomp_trace_enter(uint32_t va) {{
     static unsigned char seen[{len(entries)}];
+    /* An alias jumps inside its owner just after RECOMP_ENTER. */
+    if (g_alias_entry) va = g_alias_entry;
     unsigned lo = 0, hi = recomp_dispatch_count;
     while (lo < hi) {{
         unsigned mid = lo + (hi - lo) / 2;

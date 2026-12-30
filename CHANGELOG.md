@@ -4,6 +4,9 @@
 
 - Require exact 100% All tests after documented dead-code exclusions as well as the save and repeatability checks for Complete. Reopen ports with untested entries.
 
+- Add [Swordman](games/swordman/README.md), the first PE32 game, with a Windows x64 static host, local data access without a disc and menu-driven save tests. Credit dispatched PE aliases at their requested addresses.
+- Extend the [Swordman survey](games/swordman/docs/coverage.md) across 36 stage scripts and compare all 3,734 compiled entries against x86. Verify alias reporting with a game-free PE32 fixture and [retain the current pcrecomp revision](games/swordman/docs/port.md#toolchain-review).
+
 - Pin the [Windows fork](https://github.com/soarqin/pcrecomp/commit/c67cc094fe8264dc22783282f63ca9be243ff34b) and run its NE and Win16 host checks with the PE32 fixture.
 
 - Define the save survey, evidence review and verified handoff to a dedicated pcrecomp fork branch. Migrate clean legacy checkouts and preserve local work.

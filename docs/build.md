@@ -26,7 +26,19 @@ The first command requires no game. It runs the offline checkout, coverage and s
 | `--coverage` | With `--verify`, collect guest entries. Incompatible with installation |
 | `--install` | After successful requested tests, copy the executable, its local image if needed and notices into the installation. Refuse conflicting files |
 
-The normal output is `.work/<id>/<host>/<target>/release/bin/`. Civ2 requires both `Civ2Port.exe` and `mem_image.bin` plus the original files. For a private local layout, put a **copy** of the original folder named `game` beside those two files. Do not share it. The builder never auto-installs. Keep the original installation out of Git, including copies of saves and screenshots.
+The normal output is `.work/<id>/<host>/<target>/release/bin/`. Civ2 and Swordman each require their own executable and `mem_image.bin` plus the original files. Keep the matching executable, image and notices together. For a private local layout, put a **copy** of the required data in a folder named `game` beside them. Do not share it. The builder never auto-installs. Keep the original installation out of Git, including copies of saves and screenshots.
+
+### Swordman on Windows x64
+
+Use the [supported local-data edition](../games/swordman/docs/port.md). Leave CD 2 unmounted. Install a trusted FFmpeg build with Bink video and audio decoding on PATH, or set `WINPORT_FFMPEG` to its full executable path.
+
+```powershell
+.\build.cmd swordman --game "D:\Games\Swordman" --test
+.\build.cmd swordman --game "D:\Games\Swordman" --verify --coverage
+.\build.cmd swordman --game "D:\Games\Swordman" --verify
+```
+
+The smoke test starts without saves. Full verification checks for matching private camp and battle saves and reports skipped cases. Both verification modes run the [compiled entry comparisons](../games/swordman/docs/coverage.md#compiled-entry-comparisons) in a separate process. Retain the two `probes.tsv` paths printed in the logs. The [Swordman audit](../games/swordman/docs/coverage.md#reproduction) checks the exact case set, file and frame parity, and the full inventory against both reports. A partial suite cannot serve as its baseline even if all entry comparisons passed.
 
 ## Environment and reuse
 
@@ -59,7 +71,7 @@ The builder knows `x86_64` and `aarch64` paired with `windows-gnu`, `linux-gnu` 
 ./build.sh civ2 --game "/path/to/Civ2" --target x86_64-windows-gnu
 ```
 
-This produces a Windows program even when invoked on Linux. See [platform status](packaged-platforms.md) before proposing native support. The current Win32 test uses a self-authored PE32, a compiled native host and a deterministic Unicorn comparison. A real game also needs its own loader and imports.
+This produces a Windows program even when invoked on Linux. See [platform status](packaged-platforms.md) before proposing native support. The self-test uses a self-authored PE32 and a deterministic Unicorn comparison. [Swordman](../games/swordman/docs/port.md) adds a real PE32 image and a game-specific Windows host.
 
 ### Cross-platform PE32 sanity check
 
@@ -71,7 +83,7 @@ $python = ".work\tools\windows-x86_64\venv\Scripts\python.exe"
 wsl.exe --distribution Ubuntu --exec ./.work/selftest/win-amd64/x86_64-linux-gnu/pe_test
 ```
 
-The program checks the guest return address, EAX and ESP. This fixture uses no Windows GUI services. The Civ2 Arm64 build is a separate check, invoked with `.\build.cmd civ2 --game "D:\Games\Civ2" --target aarch64-windows-gnu`.
+The program checks EAX and ESP after two calls to the second instruction and a call to the normal entry point. The self-test also checks that each distinct address appears exactly once in the trace. This fixture uses no Windows GUI services. The Civ2 Arm64 build is a separate check, invoked with `.\build.cmd civ2 --game "D:\Games\Civ2" --target aarch64-windows-gnu`.
 
 ## Coverage
 

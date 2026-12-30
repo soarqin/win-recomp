@@ -30,7 +30,8 @@ def check():
         subprocess.run([host_test], check=True, timeout=30)
     image = dest / "arithmetic.exe"
     fixture(image)
-    entries = generate_pe(dest, image)
+    # Seed the second instruction in this fixture to exercise a real alias stub.
+    entries = generate_pe(dest, image, seeds=(0x401004,))
     target = build.native_target()
     arch, system = target.split("-", 1)
     out = dest / "build"
@@ -42,9 +43,10 @@ def check():
     subprocess.run([build.CMAKE, "--build", out], check=True)
     result = subprocess.run([out / ("pe_test" + EXE)], cwd=dest, check=True, timeout=30,
                             stderr=subprocess.PIPE, text=True)
-    if result.stderr.strip() != "[hit] arithmetic.exe 00401000":
-        raise AssertionError(f"Missing PE32 entry trace: {result.stderr}")
-    compare_pe(image, dest / "src", entries, dest)
+    if result.stderr.splitlines() != ["[hit] arithmetic.exe 00401004", "[hit] arithmetic.exe 00401000"]:
+        raise AssertionError(f"Wrong PE32 alias or entry trace: {result.stderr}")
+    # difftest compares whole bodies. The alias shares this one.
+    compare_pe(image, dest / "src", entries[:1], dest)
     compare("difftest.py", ["--self-check"], dest)
     compare("difftest.py", [], dest)
     print("Toolchain tests passed.")

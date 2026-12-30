@@ -4,7 +4,7 @@ The repository and releases contain **no original games or data**. Every player 
 
 | Host or format | Current support |
 | --- | --- |
-| Windows x64 | Civ2 experimental Win16 build and regression tests. PE32 fixture executes locally |
+| Windows x64 | Experimental Civ2 Win16 and [Swordman PE32](../games/swordman/docs/port.md) ports with native regressions. PE32 fixture executes locally |
 | Windows Arm64 | Civ2 cross-compiled on Windows x64. PE machine 0xAA64 confirmed. Execution unverified |
 | Linux and macOS | Cross-built the PE32 fixture for Linux and macOS on x64 and Arm64. Linux x64 ran under WSL Ubuntu. No native Civ2 window backend |
 | WebAssembly, Android, iOS | Private asset staging only. A working Windows service layer and target integration are still needed |
