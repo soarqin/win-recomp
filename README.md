@@ -9,9 +9,10 @@ Windows Ports statically recompiles original Win16 NE and x86 Win32 PE32 program
 | Game | Build ID | Changes | Gameplay coverage | All tests | Coverage status |
 | --- | --- | --- | ---: | ---: | --- |
 | [席德·梅尔的文明II中文版](games/civ2/README.md) | `civ2` | [Changelog](games/civ2/CHANGELOG.md) | [47.18%](games/civ2/docs/port.md#coverage) | 100% | [Complete](games/civ2/docs/coverage.md) |
+| [三国志孔明传](games/ekd2/README.md) | `ekd2` | [Changelog](games/ekd2/CHANGELOG.md) | [53.86%](games/ekd2/docs/port.md#coverage) | 100% | [In progress](games/ekd2/docs/port.md#coverage) |
 | [天地劫 神魔至尊传](games/swordman/README.md) | `swordman` | [Changelog](games/swordman/CHANGELOG.md) | [35.86%](games/swordman/docs/port.md#coverage) | 100% | [Complete](games/swordman/docs/coverage.md) |
 
-Coverage counts [guest code entries](docs/build.md#coverage). **Complete** requires [all completion checks](docs/adding-a-game.md#completion-checks), including exact 100% in All tests after proven dead code exclusions. Gameplay has no percentage threshold. Both ports are experimental. See the [Civ2](games/civ2/docs/port.md) and [Swordman](games/swordman/docs/port.md) notes and the [project changelog](CHANGELOG.md).
+Coverage counts [guest code entries](docs/build.md#coverage). **Complete** requires [all completion checks](docs/adding-a-game.md#completion-checks), including exact 100% in All tests after proven dead code exclusions. Gameplay has no percentage threshold. All ports are experimental. See the [Civ2](games/civ2/docs/port.md), [EKD2](games/ekd2/docs/port.md) and [Swordman](games/swordman/docs/port.md) notes and the [project changelog](CHANGELOG.md).
 
 ## Build
 
@@ -19,10 +20,11 @@ On Windows, double-click `build.cmd` to choose the game and its installation, or
 
 ```powershell
 .\build.cmd civ2 --game "D:\Games\Civ2"
+.\build.cmd ekd2 --game "D:\Games\EKD2"
 .\build.cmd swordman --game "D:\Games\Swordman"
 ```
 
-Linux and macOS use `./build.sh` with the same options. On macOS, `build.command` opens the build window. Both games currently target Windows. On other systems specify a Windows target to cross-compile. Swordman needs FFmpeg for local Bink playback and runs without mounting CD 2. The first run downloads the pinned tools into `.work/`.
+Linux and macOS use `./build.sh` with the same options. On macOS, `build.command` opens the build window. All games currently target Windows. On other systems specify a Windows target to cross-compile. Swordman needs FFmpeg for local Bink playback and runs without mounting CD 2. The first run downloads the pinned tools into `.work/`.
 
 See [Build](docs/build.md), [Adding a game](docs/adding-a-game.md), [Port reference](docs/port-reference.md) and [Packaged platforms](docs/packaged-platforms.md).
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add [EKD2](games/ekd2/README.md) for Windows x64 with a static Win16 translation, CP950 menus and first-chapter [save verification](games/ekd2/docs/port.md#coverage).
+
 - Complete the [Civ2 coverage audit](games/civ2/docs/coverage.md) on Windows x64. Compare all 36,297 compiled entries against x86 and repeat 142 replays without counters. Restore dialog ownership and panel resizing, and add window checks to the porting workflow.
 
 - Require exact 100% All tests after documented dead-code exclusions as well as the save and repeatability checks for Complete. Reopen ports with untested entries.

@@ -56,12 +56,12 @@ md = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_16)
 md.detail = True
 
 
-def load(game, generated):
+def load(game, generated, modules_to_load=MODULES, values=None):
     sys.path.insert(0, str(PC / "tools/ne"))
     import gen_image
     from ne_parse import parse_ne
 
-    files = [checked_file(game, k, v) for k, v in MODULES.items()]
+    files = [checked_file(game, k, v) for k, v in modules_to_load.items()]
     nes = gen_image.renumber_all([parse_ne(str(p)) for p in files])
     image, bases, _ = gen_image.build(nes)
     if image != (generated / "mem_image.bin").read_bytes():
@@ -90,6 +90,8 @@ def load(game, generated):
                     seg, off = exports[key]
                 elif key == ("WIN87EM", 1) and r.src_type != 3:
                     seg, off = 0xFFFF, 0xFFFF
+                elif values and key in values and r.src_type == 5:
+                    seg, off = 0, values[key]
                 elif key == ("KERNEL", 113):
                     seg, off = 0, 0
                 else:
@@ -107,7 +109,7 @@ def load(game, generated):
 
 
 def compile_probe(exe, generated, out):
-    objects = exe.parent.parent / "games/civ2/CMakeFiles/Civ2Port.dir"
+    objects = exe.parent.parent / "games" / generated.parent.name / "CMakeFiles" / (exe.stem + ".dir")
     (obj,) = objects.rglob("_dispatch.c.obj")
     files = [obj.parent / (p.name + ".obj") for p in sorted((generated / "src").glob("seg*.c"))]
     api = (generated / "runtime/runtime_api.h").read_text()
@@ -176,6 +178,8 @@ def flag_effect(ins):
 
 
 class Reference:
+    instruction_limit = 10000
+
     def __init__(self, dll, known):
         self.known = known
         self.memcmp = ct.CDLL("msvcrt").memcmp
@@ -205,7 +209,7 @@ class Reference:
             self.dest = addr - u.reg_read(REG[8]) * 16
             u.emu_stop()
             return
-        if self.count >= 10000 or not 0 <= off < len(self.code):
+        if self.count >= self.instruction_limit or not 0 <= off < len(self.code):
             self.end = "limit"
             u.emu_stop()
             return
@@ -350,9 +354,9 @@ class Reference:
         return None
 
 
-def fixtures(known):
+def fixtures(known, path=Path(__file__).with_name("fixtures.tsv")):
     states = {}
-    for line in Path(__file__).with_name("fixtures.tsv").read_text(encoding="ascii").splitlines():
+    for line in path.read_text(encoding="ascii").splitlines():
         if line.startswith("#"):
             continue
         names, init = line.split("\t")
@@ -388,12 +392,14 @@ def inputs(seg, off, states):
     return regs, patches, init
 
 
-def compare_all(game, generated, out, reverse=False):
-    modules, code, traps = load(game, generated)
+def compare_all(game, generated, out, reverse=False, *, images=MODULES, values=None,
+                inputs_file=Path(__file__).with_name("fixtures.tsv"), limit=10000):
+    modules, code, traps = load(game, generated, images, values)
     cases = entries(generated, modules)
     known = {(s, o) for s, o, _ in cases.values()}
-    states = fixtures(known)
+    states = fixtures(known, inputs_file)
     ref = Reference(out / "probe.dll", known)
+    ref.instruction_limit = limit
     report = out / ("reverse.tsv" if reverse else "probes.tsv")
     with report.open("x", encoding="ascii", newline="") as f:
         writer = csv.writer(f, delimiter="\t")
@@ -436,14 +442,14 @@ def compare_all(game, generated, out, reverse=False):
             )
 
 
-def check(exe, game, work):
+def check(exe, game, work, checker="games.civ2.tests.paths"):
     from common import replay
 
     out = replay.coverage_dir or replay.directory(work, "comparisons-")
     generated = work / "generated"
     compile_probe(exe, generated, out)
     subprocess.run(
-        [sys.executable, "-m", "games.civ2.tests.paths", game, generated, out],
+        [sys.executable, "-m", checker, game, generated, out],
         cwd=PC.parents[2],
         check=True,
         timeout=180,
