@@ -222,8 +222,8 @@ def main():
     work = WORK / args.port
     generate(port, args.game, work)
     if args.package_assets:
-        from common.assets import package
-        package(port, args.game, work)
+        from common.assets import package as stage_assets
+        stage_assets(port, args.game, work)
     if args.generate_only:
         return
     exe = compile_game(args, port, work)

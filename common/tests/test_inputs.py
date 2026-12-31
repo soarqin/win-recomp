@@ -31,6 +31,22 @@ class Inputs(unittest.TestCase):
                 build.arguments()
             self.assertEqual(result.exception.code, 2)
 
+    def test_packaging_preserves_smoke_module(self):
+        from unittest.mock import Mock, patch
+        args = SimpleNamespace(port="fixture", game=self.base, package_assets=True,
+                               generate_only=False, test=True, verify=False, coverage=False,
+                               reference=False, install=False)
+        port, smoke = Mock(), Mock()
+        with (patch.object(build, "arguments", return_value=args),
+              patch.object(build, "prepare"), patch.object(build, "generate"),
+              patch.object(build, "compile_game", return_value=self.file),
+              patch("common.assets.package") as stage,
+              patch.object(build.importlib, "import_module", side_effect=[port, smoke]) as load):
+            build.main()
+        stage.assert_called_once_with(port, self.base, build.WORK / "fixture")
+        load.assert_called_with("games.fixture.tests.smoke")
+        smoke.check.assert_called_once_with(self.file, self.base, build.WORK / "fixture")
+
     def test_pe_machine_and_magic(self):
         self.assertEqual(image_kind(self.file), "win32")
         for machine, magic in ((0x8664, 0x20B), (0x14C, 0x20B), (0x1C4, 0x10B)):
