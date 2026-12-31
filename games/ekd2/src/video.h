@@ -18,8 +18,11 @@ void MMSYSTEM_MCISENDCOMMAND(CPU *cpu) {
         MCI_OPEN_PARMSA p = {0};
         HWND parent = get_hwnd(mem_read16(cpu, s, o + 24));
         p.lpstrElementName = path;
-        error = !parent || !recomp_map_guest_path(file, path, sizeof path) ?
-                MCIERR_FILE_NOT_FOUND : mciSendCommandA(0, msg, MCI_OPEN_ELEMENT, (DWORD_PTR)&p);
+        int mapped = parent && recomp_map_guest_path(file, path, sizeof path);
+        if (mapped && !_stricmp(file, "@ND.AVI") && GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES &&
+                GetLastError() == ERROR_FILE_NOT_FOUND)
+            mapped = recomp_map_guest_path("END.AVI", path, sizeof path);
+        error = mapped ? mciSendCommandA(0, msg, MCI_OPEN_ELEMENT, (DWORD_PTR)&p) : MCIERR_FILE_NOT_FOUND;
         if (!error) {
             movie = CreateWindowExA(0, "STATIC", "", WS_CHILD | SS_NOTIFY, 0, 0, 320, 240,
                                     parent, NULL, GetModuleHandle(NULL), NULL);

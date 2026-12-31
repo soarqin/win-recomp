@@ -20,6 +20,16 @@ static BOOL append_menu(HMENU menu, UINT flags, UINT_PTR id, LPCSTR text) {
 }
 
 static LRESULT CALLBACK window(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_APP && h == g_main_hwnd && getenv("WINPORT_TEST")) {
+        HWND dialog = g_dlg_depth == 1 ? g_dlg_hwnd[0] : NULL;
+        uint16_t ps = 0, po = 0;
+        if (dialog) hwnd_proc(dialog, &ps, &po);
+        if (ps != 7 || po != 0x1412) exit(44);
+        HWND ok = GetDlgItem(dialog, IDOK);
+        if (!ok) exit(44);
+        SendMessageA(ok, BM_CLICK, 0, 0);
+        return 0;
+    }
     if (msg == WM_CLOSE && h == g_main_hwnd) {
         uint16_t ps, po;
         hwnd_proc(h, &ps, &po);
@@ -37,7 +47,12 @@ static LRESULT CALLBACK window(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         if (!(msg >= WM_KEYFIRST && msg <= WM_KEYLAST) && !(msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST))
             return DefWindowProcA(h, msg, wp, lp);
     }
-    return host_wndproc(h, msg, wp, lp);
+    LRESULT result = host_wndproc(h, msg, wp, lp);
+    if (msg == WM_COMMAND && LOWORD(wp) == 40073 && h == g_main_hwnd && IsWindow(h)) {
+        SetActiveWindow(h);
+        SetFocus(h);
+    }
+    return result;
 }
 
 static int cancel_close;

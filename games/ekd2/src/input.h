@@ -49,6 +49,15 @@ static void input(void) {
                 strlen(name) > 4 && !strcmp(name + strlen(name) - 4, ".bmp")) {
             checkpoint(frame, g_main_hwnd, name);
         } else if (sscanf(event, "movie %d", &x) == 1 && (x == 1 || x == 2)) {
+            unsigned minimum;
+            if (sscanf(event, "movie %*d %u", &minimum) == 1) {
+                ULONGLONG deadline = GetTickCount64() + 40000;
+                while (decoder && decoded < minimum) {
+                    if (GetTickCount64() >= deadline) exit(38);
+                    Sleep(10);
+                    video_update();
+                }
+            }
             if (!movie || !decoder) exit(38);
             draw_movie();
             checkpoint(frame, movie, x == 1 ? "first.bmp" : "second.bmp");
@@ -83,6 +92,8 @@ static void input(void) {
                 exit(36);
             }
             PostMessageA(g_main_hwnd, WM_COMMAND, x, 0);
+            /* About runs a nested message pump without guest PeekMessage polls. */
+            if (x == 40073) PostMessageA(g_main_hwnd, WM_APP, 0, 0);
         } else if (!strcmp(event, "close") || !strcmp(event, "cancel")) {
             cancel_close = !strcmp(event, "cancel");
             PostMessageA(g_main_hwnd, WM_CLOSE, 0, 0);
