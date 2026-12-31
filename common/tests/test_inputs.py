@@ -37,7 +37,8 @@ class Inputs(unittest.TestCase):
                                generate_only=False, test=True, verify=False, coverage=False,
                                reference=False, install=False)
         port, smoke = Mock(), Mock()
-        with (patch.object(build, "arguments", return_value=args),
+        with (patch("sys.argv", ["build.py", "fixture", "--package-assets", "--test"]),
+              patch.object(build, "arguments", return_value=args),
               patch.object(build, "prepare"), patch.object(build, "generate"),
               patch.object(build, "compile_game", return_value=self.file),
               patch("common.assets.package") as stage,
