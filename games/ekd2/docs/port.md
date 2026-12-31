@@ -24,7 +24,7 @@ The test clock advances with guest calls. The player uses the real clock. Input 
 
 ## Coverage
 
-**In progress.** Use the following commands from the project root.
+**Coverage status is Complete on Windows x64.** See the [evidence and remaining gameplay paths](coverage.md). Use the following commands from the project root.
 
 ```powershell
 .\build.cmd --self-test
@@ -33,15 +33,15 @@ The test clock advances with guest calls. The player uses the real clock. Input 
 .\build.cmd ekd2 --game "D:\Games\EKD2" --verify
 ```
 
-The first five replays reached 1,844 of 7,001 entries (26.34%). The expanded first battle and shop suite reached 3,572 (51.02%) in 18 ordinary replays. Adding the opening movie and three prepared saves brought that to 3,613 (51.61%). The current 24 replays include travel to Longzhong and deployment at Xinye.
+The first five replays reached 1,844 of 7,001 entries (26.34%). The expanded first battle and shop suite reached 3,572 (51.02%) in 18 ordinary replays. Adding the opening movie and three prepared saves brought that to 3,613 (51.61%). Travel to Longzhong and deployment at Xinye brought the 24-replay baseline to 3,771 (53.86%). The [expanded survey](coverage.md) reached 4,258 (60.82%) in 158 replays, gaining 487 entries without losing a baseline hit. The final two inventory cases added 004:D868 at the 15-item limit, reaching 4,259 (60.83%). The ordered inventory stayed unchanged.
 
 | Measurement | Entries |
 | --- | ---: |
-| Ordinary replays | 3,769 |
-| Prepared saves | 1,831 (2 additional) |
-| Gameplay | 3,771 / 7,001 (53.86%) |
+| Ordinary replays | 4,035 |
+| Prepared saves | 3,810 (224 additional) |
+| Gameplay | 4,259 / 7,001 (60.83%) |
 | Special entries | 0 |
-| Compiled comparisons | 7,001 (3,230 additional) |
+| Compiled comparisons | 7,001 (2,742 additional) |
 | All tests | 7,001 / 7,001 (100%) |
 | Exclusions and untested entries | 0 |
 
@@ -57,24 +57,21 @@ The return to Xinye opens shops, the meeting place, the regional map and the cou
 
 Balances of 99, 100 and 101 produce (99, 255), (0, 0) and (1, 0) for the balance and item slot. The insufficient-funds path adds 004:EB46 and 004:EDF1. Every prepared replay starts by selecting its own copy from the menu. The saved copy from the victorious return to Xinye has SHA-256 `e19ef4a2cde057e5241d17385bce39ff71c2ac149e97193765af557706960325`. That file also starts the Longzhong route and the second battle. Six officers join the two compulsory participants by dragging their portraits. The replay checks the full roster, the objective, the field and the first enemy phase.
 
-### Remaining survey
+### Reproduction
 
-| Segment | Gameplay | Eligible | Examples still outside gameplay |
-| --- | ---: | ---: | --- |
-| 001 | 86 | 317 | 006D, 043B alternate DOS calls, 089F fatal exit |
-| 002 | 15 | 19 | 0080 memory query, 00F6–00FA return helpers |
-| 003 | 25 | 111 | 0160, 0190, 01AB transfer paths |
-| 004 | 1,186 | 1,761 | 0029, 00BE, 00C2 |
-| 005 | 705 | 1,551 | 18EF, 1932 menu state and 1B20 cursor selection |
-| 006 | 802 | 1,455 | 0346, 0354, 0364 |
-| 007 | 952 | 1,787 | 0C26 CD playback, 1432 dialog exit, 1C34 failed movie |
+The [full survey](coverage.md) records the selected script points, save checks and remaining gameplay groups. Retain both verification logs and the referenced directories. Run the [parity checker](../tests/parity.py) with the managed Python after both builds finish successfully.
 
-The installation supplied no E2S campaign saves or audio CD. CD audio open reported MCI 266. The new-game routes exercise SNR0, leaving the SNR1–SNR5 chapters, later opportunities for allied and enemy actions and endings unverified. No unreachable-code conclusion follows from these gaps. Continue from the post-Bowang save and the Xinye script in `tests/survey.py`. Extending end-turn input without issuing unit orders reached the fire event and Zhou Cang's dialogue during the sixth enemy phase. Resume the dialogue before choosing the next order, record the outcome, and save again when the city menu returns.
+```powershell
+$python = ".work/tools/windows-x86_64/venv/Scripts/python.exe"
+& $python -m games.ekd2.tests.parity COVERAGE_LOG PLAIN_LOG
+```
 
-Use the [parity checker](../tests/parity.py) after retaining the two build logs. With the managed Python, run `python -m games.ekd2.tests.parity COVERAGE_LOG PLAIN_LOG`. It compares replay inputs, stills, save files and probe rows. Movie frames follow MCI's clock. The test requires two different nonempty movie frames and the checked title screen after a skip.
-
-On this host the instrumented and plain verification runs matched 24 script pairs, 76 stills, 20 E2S files and all 7,001 comparison rows. The probe report SHA-256 is `0278ff528a55c373b1cf91f8a344c3ffbcdd27233ff9280989729b103fd38115`. Private logs are in `.work/cov5.log` and `.work/plain5.log`. The matching reports are in `.work/ekd2/coverage-5ht4kazn` and `.work/ekd2/comparisons-t78n1dkn`. The logs point to each individual replay folder. The original installation was read in place and received no new files.
+The checker compares independent replay inputs, stills, settings, E2S files and probe rows. It verifies each bitmap against the actual hits, checks prepared menu loads and requires exact integer counts in the report. Movie frames follow MCI's clock. Both verification modes require motion and check the return to the title after skipping the opening.
 
 ### Toolchain review
 
-Pending the full save survey. The pcrecomp pin remains `c67cc094fe8264dc22783282f63ca9be243ff34b`. No fork changes have been published.
+Reviewed after retaining the matching builds, scripts and results. Keep pcrecomp at `c67cc094fe8264dc22783282f63ca9be243ff34b` on `soarqin/pcrecomp:win-recomp`. The checkout is clean. No extraction, publication or pin change was made.
+
+- **Discovery and data.** [generate.py](../generate.py) supplies 38 distinct seeds through the existing `ne_link --seeds` interface. All are emitted. They comprise the CRT continuation, the message hook, 21 startup targets and 15 application callbacks. [link.py](../link.py) reserves 21 verified CP950 pools in the native CodeMap before descent. The [Civ2 adapter](../../civ2/link.py) instead identifies Borland exception and type records in holes after descent. Neither the callback addresses nor the pool boundaries define a general NE rule.
+- **Arithmetic relocation candidate.** The pinned `ne_lift.apply_huge_fixups` applies additive KERNEL.113/114 fixups. Its immediate resolver handles MOV and PUSH. EKD2 follows non-additive selector and absolute-import chains with `gen_image.chain_offsets`. Comparing decoded operands before and after this adapter found 436 changes, comprising 244 AND, 188 ADD and 4 SUB operands. Examples include 004:14DE (1) and 007:2E4E (30). The [synthetic chain test](../tests/test_ekd2.py) exercises both relocation types without changing input bytes. General handling belongs in the lifter if extended to other NE modules. The current adapter assumes a single selector space and a restricted set of relocation types. Civ2 has multiple modules and a separate x87 override. Keep this narrow adapter local until displacement-only, additive and cross-module cases have independent positive and negative tests.
+- **Emitted code and host.** There are no post-generation C edits, additional CPU helpers, custom switch recovery, return-frame patches or dispatcher changes. The pinned backend provides `b_ret`, `recomp_call_guest`, message serialization and the INT 21h extension point. The two stack argument writes add the Win16 caption and skip the drive prefix on sound reads. They leave stack cleanup to the original host functions. CP950 resources, the single-task hook, the About command, the ending filename, save policy and scenario fields remain with EKD2. Shared staging, replay and coverage stay in Windows Ports. The entry checker already reuses the Civ2 implementation.

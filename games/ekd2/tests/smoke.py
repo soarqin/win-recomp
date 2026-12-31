@@ -6,19 +6,24 @@ from common import replay
 from games.ekd2.generate import package_assets
 
 
-def case(exe, game, work, script, frames, saved=None, *, movie=False, prepared=False):
+def case(exe, game, work, script, frames, saved=None, *, movie=False, prepared=False, announce=True):
     run = replay.directory(work)
     data = run / "game"
     data.mkdir()
     package_assets(game, data, movies=movie)
     if saved:
         shutil.copyfile(saved, data / "ROUND.E2S")
-    text = replay.replay(exe, run, script, prepared=prepared)
+    text = replay.replay(exe, run, script, prepared=prepared, announce=announce)
     if saved and ("[file] open dialog -> ROUND.E2S" not in text or
                   text.count("[file] open ROUND.E2S ") < 3):
         raise AssertionError(f"Save was not loaded in {run}")
     if "[win16] unimplemented" in text or "[video] command" in text:
         raise AssertionError(run)
+    if movie:
+        motion = [(run / name).read_bytes()[54:] for name in ("first.bmp", "second.bmp")]
+        if ("[video] decoding Cinepak" not in text or motion[0] == motion[1]
+                or any(len(f) != 320 * 240 * 4 or len(set(f)) < 8 for f in motion)):
+            raise AssertionError(f"Missing or static AVI frames in {run}")
     for name, checksum in frames.items():
         bmp = (run / (name + ".bmp")).read_bytes()
         if (len(bmp) != 54 + 640 * 440 * 4 or struct.unpack_from("<ii", bmp, 18) != (640, -440)

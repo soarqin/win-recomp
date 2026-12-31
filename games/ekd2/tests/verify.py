@@ -9,7 +9,7 @@ from common.assets import stage_binary
 from common.tests.differential import compare_ne
 from common.windows import checked_file
 from games.ekd2.generate import SHA256, package_assets
-from . import paths, smoke, survey
+from . import chapters, paths, smoke, survey
 
 HALL = """100 click 285 145
 300 click 275 155
@@ -44,20 +44,22 @@ def shutdown(exe, game, work):
 
 def check(exe, game, work):
     smoke.check(exe, game, work)
+    keys = (112, 32, 37, 38, 39, 40, 33, 34, 36, 35)
+    script = "".join(f"{200*i} key {key}\n" for i, key in enumerate(keys, 1))
+    missing, log = smoke.case(exe, game, work, script + "2250 shot keys.bmp\n2550 click 285 165\n"
+                              "2710 shot absent.bmp\n2900 end", {"keys": "470f3de5", "absent": "470f3de5"})
+    if missing.exists() or "[file] open dialog -> ROUND.E2S" not in log or log.count("[file] open ROUND.E2S ") != 1:
+        raise AssertionError(f"Expected a single failed load at {missing}")
     smoke.case(exe, game, work, "100 click 285 185\n400 shot options.bmp\n500 end", {"options": "bd0918f5"})
     smoke.case(exe, game, work, "100 click 285 145\n300 click 275 135\n1200 shot intro.bmp\n1400 end",
                {"intro": "a55fc385"})
     if (game / "@PEN.AVI").is_file() and shutil.which("ffmpeg"):
-        path, log = smoke.case(exe, game, work, """100 click 285 205
+        smoke.case(exe, game, work, """100 click 285 205
 1000 movie 1
 200000 movie 2
 225000 click 310 220
 230000 shot returned.bmp
 235000 end""", {"returned": "470f3de5"}, movie=True)
-        frames = [(path.parents[1] / name).read_bytes()[54:] for name in ("first.bmp", "second.bmp")]
-        if ("[video] decoding Cinepak" not in log or frames[0] == frames[1]
-                or any(len(f) != 320 * 240 * 4 or len(set(f)) < 8 for f in frames)):
-            raise AssertionError(f"Missing or static AVI frames in {path.parents[1]}")
     else:
         print("Opening AVI skipped (requires @PEN.AVI and FFmpeg)")
     saved, log = smoke.case(exe, game, work, HALL + """2700 shot hall.bmp
@@ -77,7 +79,8 @@ def check(exe, game, work):
     print(f"Round trip: {hashlib.sha256(again.read_bytes()).hexdigest()}")
     if (saved.parents[1] / "hall.bmp").read_bytes() != (again.parents[1] / "restored.bmp").read_bytes():
         raise AssertionError("Different scene after loading")
-    survey.check(exe, game, work, LOAD, saved)
+    city = survey.check(exe, game, work, LOAD, saved)
+    chapters.check(exe, game, work, LOAD, city)
     shutdown(exe, game, work)
     image = checked_file(game, "EKD2.EXE", SHA256)
     compare_ne(image, 2, replay.directory(work, "segment-"))
