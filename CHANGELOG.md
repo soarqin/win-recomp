@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add a Windows x64 [Rich4 V3.11](games/rich4/README.md) static port with local DirectDraw surfaces, CP950 text and [eight-map save verification](games/rich4/docs/port.md#coverage).
 - Isolate the packaging regression's command line so the self-test cannot recursively start itself.
 
 - Add a shared SDL desktop for Win16 ports and enable [Civ2 on Linux x86-64](docs/build.md#civ2-on-linux-x86-64). Keep the Windows backend and pcrecomp pin. Preserve executable permissions on private replay copies.

@@ -26,7 +26,7 @@ The first command requires no game. It runs the offline checkout, coverage and s
 | `--coverage` | With `--verify`, collect guest entries. Incompatible with installation |
 | `--install` | After successful requested tests, copy the executable, its local image if needed and notices into the installation. Refuse conflicting files |
 
-The normal output is `.work/<id>/<host>/<target>/release/bin/`. Civ2 and Swordman each require their own executable and `mem_image.bin` plus the original files. Keep the matching executable, image and notices together. For a private local layout, put a **copy** of the required data in a folder named `game` beside them. Do not share it. The builder never auto-installs. Keep the original installation out of Git, including copies of saves and screenshots.
+The normal output is `.work/<id>/<host>/<target>/release/bin/`. Civ2, [Rich4](../games/rich4/README.md) and Swordman each require their own executable and `mem_image.bin` plus the original files. Keep the matching executable, image and notices together. For a private local layout, put a **copy** of the required data in a folder named `game` beside them. Do not share it. The builder never auto-installs. Keep the original installation out of Git, including copies of saves and screenshots.
 
 ### Civ2 on Linux x86-64
 
