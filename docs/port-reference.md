@@ -14,6 +14,8 @@ The Windows fork implements `USER_UNIONRECT`, `USER_SCROLLWINDOW` and `USER_RELE
 
 ## Win32 PE32
 
+The [portable desktop](portable-runtime.md) currently has a Win16 client. PE32 games still need their own memory, import and callback adapters before they can use that desktop.
+
 `common.translate32.generate_pe` runs `tools/disasm/disasm32.py`, then `drive32.lift_image`. It rejects failed lifts, writes a sorted dispatch table, declares the functions and emits `winport_entry()`. `add_win32_port(target sources...)` compiles these with pcrecomp's generated-source helper and local registers, excluding the optional part-DLL table. `WIN_COVERAGE` enables first-hit logging through `RECOMP_TRACE`. The current helper handles one image and assumes serialized guest execution.
 
 A game host must provide registers, address mapping, stack, imports, thread initialization, callbacks and the entry ABI. Check relocation, BSS, IAT, stdcall versus cdecl, TLS and exception paths. Evaluate `runtime/native32` on Windows and `runtime/win32hle` with SDL2 on Unix. The [fixture host](../common/tests/pe_host.c) checks result, stack and table with no imports or graphics.

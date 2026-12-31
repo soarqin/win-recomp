@@ -1,5 +1,7 @@
 # Civ2 save survey
 
+The [Linux x86-64 measurement](port.md#linux-x86-64) has its own replay and platform status. The figures below refer to Windows.
+
 **Coverage status is Complete on Windows x64.** Gameplay reached **17,125 / 36,297 (47.18%)**. Special cases added 20 entries. Independent comparisons supplied the remaining 19,152 for **36,297 / 36,297 in All tests (100%)**. Both `untested.txt` and `excluded.txt` are empty. See the [completion checks](../../../docs/adding-a-game.md#completion-checks).
 
 This review covers one Chinese 2.7.8l Scenario Editor installation on Windows x64. The survey checks repeatable single-player states loaded by the supplied program. Its scope excludes multiplayer sessions, hardware fault injection and a complete playthrough without prepared positions. **All lifted entries remain in the denominator**, including code outside those test conditions. See the [measurement and reproducible commands](port.md#current-measurement).

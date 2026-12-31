@@ -53,7 +53,7 @@ def play(exe, game, work, row):
 
 
 def check(exe, game, work):
-    if {p.name.upper() for p in game.glob("*.mp")} != {row[0] for row in MAPS}:
+    if {p.name.upper() for p in game.glob("*.mp", case_sensitive=False)} != {row[0] for row in MAPS}:
         raise ValueError("Review new or missing standalone maps")
     with ThreadPoolExecutor(max_workers=3) as pool:
         for line in pool.map(lambda row: play(exe, game, work, row), MAPS):

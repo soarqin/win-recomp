@@ -36,9 +36,17 @@ static FILE *resource_file(const char *file, const char *mode) {
     if (!strcmp(mode, "rb") && civ_scenario_file(file, path, sizeof path)) return fopen(path, mode);
     return fopen(file, mode);
 }
-#define fopen resource_file
-#include "win16_impl.c"
 #undef fopen
+#define fopen resource_file
+#ifdef RECOMP_PORTABLE_DESKTOP
+#include "desktop/win16_gdi.h"
+#else
+#include "win16_impl.c"
+#endif
+#undef fopen
+#ifdef RECOMP_PORTABLE_DESKTOP
+#define fopen host_fopen
+#endif
 #undef USER_GETSYSTEMMETRICS
 #undef KERNEL_OPENFILE
 

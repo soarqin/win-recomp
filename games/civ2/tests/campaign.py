@@ -63,7 +63,7 @@ def ready_ship(data):
 def action(time, key):
     if isinstance(key, tuple):
         command, *args = key
-        if command in ("click", "menu", "ship-preview"):
+        if command in ("click", "menu", "ship-preview", "window"):
             return [f"{time} " + " ".join(map(str, key))]
         if command == "save":
             return [f"{time} save {args[0]}.sav"] + action(time+850, ("ctrl", 83))
@@ -176,7 +176,7 @@ def editor_cases(play, later, seed):
         steps.append((("ctrl", "shift", 49+i), f"editor{i+1}", (576, 487) if i == 2 else EDITOR))
         if i < 7:
             steps.append((27, None, None))
-    steps.extend([(("click", 184, 35, 12), "trigger", (350, 291)), (13, "killed", (240, 204)),
+    steps.extend([(("window", "control", "MSControlClass", 35, 12), "trigger", (350, 291)), (13, "killed", (240, 204)),
                   (13, "attacker", (240, 204)), (27, "cancelled", EDITOR), (27, "back", MAP)])
     result = play("all eight editors and kill trigger", editor, steps)
     if (result/"editor8.bmp").read_bytes() != (result/"cancelled.bmp").read_bytes():
@@ -398,5 +398,5 @@ def expanded_city(play, original):
             steps[0] = (orders[0], "disband", (524, 140))
         steps[-1] = (orders[-1], "after", MAP)
         folder = play(name, original, steps, prefix=GUIDE, start=21000)
-        if not any(p.stat().st_size == 70077 for p in (folder/"game").glob("*.sav")):
+        if not any(p.stat().st_size == 70077 for p in (folder/"game").glob("*.sav", case_sensitive=False)):
             raise AssertionError(f"Missing automatic save after {name} in {folder}")

@@ -28,6 +28,24 @@ The first command requires no game. It runs the offline checkout, coverage and s
 
 The normal output is `.work/<id>/<host>/<target>/release/bin/`. Civ2 and Swordman each require their own executable and `mem_image.bin` plus the original files. Keep the matching executable, image and notices together. For a private local layout, put a **copy** of the required data in a folder named `game` beside them. Do not share it. The builder never auto-installs. Keep the original installation out of Git, including copies of saves and screenshots.
 
+### Civ2 on Linux x86-64
+
+Use a Linux checkout on a writable filesystem. Under WSL 2, keep the checkout and its private `.work/` in the distribution's home directory. The original installation can remain on a Windows drive. A native build needs a system C compiler and development packages for SDL2, SDL2_ttf, Fontconfig and Wine's Windows headers. On Ubuntu 24.04 these are `clang`, `pkg-config`, `libsdl2-dev`, `libsdl2-ttf-dev`, `libfontconfig1-dev` and `libwine-dev`. Install a Simplified Chinese font such as `fonts-noto-cjk`. The Wine headers provide declarations only. The ELF executable calls the shared desktop directly.
+
+If the development headers are absent, Ubuntu users can extract just the header package locally. Run the following from the checkout.
+
+```sh
+mkdir -p .work/deps
+(cd .work/deps && apt-get download libwine-dev && dpkg-deb -x libwine-dev_*_amd64.deb wine-dev)
+CC=clang sh build.sh civ2 --game /mnt/d/Games/Civ2 --test
+CC=clang sh build.sh civ2 --game /mnt/d/Games/Civ2 --verify --coverage
+CC=clang sh build.sh civ2 --game /mnt/d/Games/Civ2 --verify
+```
+
+Use the actual path to the Chinese installation. The builder selects `x86_64-linux-gnu` on Linux x64. A Windows cross-build still takes `--target x86_64-windows-gnu`. Host tools and the small comparison probes continue to use the managed Zig. The pinned instruction checker stores its 32-bit memory checksum in C `unsigned long`. Linux x64 verification compiles that checker alone as a static i386 executable, so the kernel must support i386 execution. The game and its compiled-entry comparisons run as native x86-64 code.
+
+For play, copy `Civ2Port`, `mem_image.bin` and `NOTICES.txt` from `.work/civ2/linux-x86_64/x86_64-linux-gnu/release/bin/` into a new private folder. Copy the game files into its `game/` subdirectory. Keep the files writable and independent of the original installation. Run `./Civ2Port` from that folder using a graphical session such as WSLg. Set `WINPORT_FONT` to a trusted local font file to override Fontconfig. Replays use an offscreen desktop. The [Linux port notes](../games/civ2/docs/port.md#linux-x86-64) describe interactive checks and limitations.
+
 ### Swordman on Windows x64
 
 Use the [supported local-data edition](../games/swordman/docs/port.md). Leave CD 2 unmounted. Install a trusted FFmpeg build with Bink video and audio decoding on PATH, or set `WINPORT_FFMPEG` to its full executable path.
@@ -44,7 +62,7 @@ When changing an existing port's window or input handling, run `--verify` and re
 
 ## Environment and reuse
 
-The launchers pin uv 0.12.13 and check its download SHA-256. uv installs managed Python 3.12, Capstone, pefile, Unicorn, pygit2, CMake, Ninja and Zig from `uv.lock`. Windows uses x64 Python including on Arm. All stay under `.work/tools/<host>/`. No global compiler, IDA installation, emulator or changes to PATH are required. On a Unix checkout without executable mode run `sh build.sh …`. The first run needs access to the uv release, Python packages, pcrecomp, Wine and libmspack. Reuse the same checkout to reuse downloads and Zig caches.
+The launchers pin uv 0.12.13 and check its download SHA-256. uv installs managed Python 3.12, Capstone, pefile, Unicorn, pygit2, CMake, Ninja and Zig from `uv.lock`. Windows uses x64 Python including on Arm. All stay under `.work/tools/<host>/`. Windows targets use the managed compiler. Native [Linux Civ2](#civ2-on-linux-x86-64) also requires a host compiler and development headers. On a Unix checkout without executable mode run `sh build.sh …`. The first run needs access to the uv release, Python packages, pcrecomp, Wine and libmspack. Reuse the same checkout to reuse downloads and Zig caches.
 
 - `cmake/CMakeLists.txt` uses pygit2 to prepare `.work/deps/pcrecomp` from [the Windows fork branch](https://github.com/soarqin/pcrecomp/tree/win-recomp) at [the pin](../cmake/pcrecomp.rev). To seed from a matching local repository, clone it with `git clone --no-hardlinks <local-repository> .work/deps/pcrecomp`, verify the commit and set the new clone's origin to `https://github.com/soarqin/pcrecomp.git` with `win-recomp` tracking `origin/win-recomp`. Do not change the source clone.
 - Win16 builds verify the Wine 10.0 specifications cached in `.work/deps/wine-10.0/`, then generate the ordinal map privately using pcrecomp's Wine parser and actual exports from the player's DLLs. The generator passes `PCRECOMP_WIN16_IMPORTS` explicitly. A proprietary IDA ordinal map is unnecessary.

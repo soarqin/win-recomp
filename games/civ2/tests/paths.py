@@ -110,8 +110,9 @@ def load(game, generated, modules_to_load=MODULES, values=None):
 
 def compile_probe(exe, generated, out):
     objects = exe.parent.parent / "games" / generated.parent.name / "CMakeFiles" / (exe.stem + ".dir")
-    (obj,) = objects.rglob("_dispatch.c.obj")
-    files = [obj.parent / (p.name + ".obj") for p in sorted((generated / "src").glob("seg*.c"))]
+    ext = ".obj" if sys.platform == "win32" else ".o"
+    (obj,) = objects.rglob("_dispatch.c" + ext)
+    files = [obj.parent / (p.name + ext) for p in sorted((generated / "src").glob("seg*.c"))]
     api = (generated / "runtime/runtime_api.h").read_text()
     names = re.findall(r"^void (\w+)\(CPU \*cpu\);  /\* @", api, re.MULTILINE)
     (out / "imports.inc").write_text("".join(f"IMPORT({sym})\n" for sym in names), encoding="ascii")
@@ -182,7 +183,7 @@ class Reference:
 
     def __init__(self, dll, known):
         self.known = known
-        self.memcmp = ct.CDLL("msvcrt").memcmp
+        self.memcmp = ct.CDLL("msvcrt" if sys.platform == "win32" else None).memcmp
         self.memcmp.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_size_t]
         self.run = ct.CDLL(str(dll)).probe
         self.run.argtypes = (REGS, MEM, FPU)

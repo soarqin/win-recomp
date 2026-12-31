@@ -24,7 +24,7 @@ On Windows, double-click `build.cmd` to choose the game and its installation, or
 .\build.cmd swordman --game "D:\Games\Swordman"
 ```
 
-Linux and macOS use `./build.sh` with the same options. On macOS, `build.command` opens the build window. All games currently target Windows. On other systems specify a Windows target to cross-compile. Swordman needs FFmpeg for local Bink playback and runs without mounting CD 2. The first run downloads the pinned tools into `.work/`.
+Linux and macOS use `./build.sh` with the same options. On macOS, `build.command` opens the build window. Civ2 defaults to a [native Linux x86-64 build](docs/build.md#civ2-on-linux-x86-64) on that host. The table above records the Windows baseline. See [the Linux results](games/civ2/docs/port.md#linux-x86-64) separately. Other ports still target Windows. Swordman needs FFmpeg for local Bink playback and runs without mounting CD 2. The first run downloads the pinned tools into `.work/`.
 
 See [Build](docs/build.md), [Adding a game](docs/adding-a-game.md), [Port reference](docs/port-reference.md) and [Packaged platforms](docs/packaged-platforms.md).
 
@@ -35,6 +35,7 @@ See [Build](docs/build.md), [Adding a game](docs/adding-a-game.md), [Port refere
 - [uv](https://docs.astral.sh/uv/), [CMake](https://cmake.org/), [Ninja](https://ninja-build.org/) and [Zig](https://ziglang.org/) build the tools and games. [libmspack](https://www.cabextract.org.uk/libmspack/) expands local prerequisites.
 - [winevdm](https://github.com/otya128/winevdm) runs optional original-frame checks. [FFmpeg](https://ffmpeg.org/) decodes player-supplied Indeo and Bink movies locally.
 - [Capstone](https://www.capstone-engine.org/), [pefile](https://pypi.org/project/pefile/) and [Unicorn](https://www.unicorn-engine.org/) support analysis and differential testing.
+- The portable desktop uses SDL2, SDL2_ttf, Fontconfig and Wine's C declarations. The [runtime design](docs/portable-runtime.md) describes the boundaries between guest code and host services.
 
 ## LICENSE
 

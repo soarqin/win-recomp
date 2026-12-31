@@ -55,7 +55,7 @@ def check(exe, game, work):
                                saved=save, save_path=CHECK, special=True, event_script=script)
         if f"[dialog] open {CHECK.as_posix()}" not in log.replace("\\", "/"):
             raise AssertionError(f"Wrong save loaded in {folder}")
-        automatic, = [p for p in (folder/"game").glob("*.sav") if p.name.lower() not in {
+        automatic, = [p for p in (folder/"game").glob("*.sav", case_sensitive=False) if p.name.lower() not in {
             "tutorial.sav", "next.sav"}]
         ledgers.append((state(automatic, 2)[0], state(folder/"game/next.sav", 4)[0]))
     if ledgers != [(12, 14), (443, 445)]:

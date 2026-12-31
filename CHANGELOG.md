@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add a shared SDL desktop for Win16 ports and enable [Civ2 on Linux x86-64](docs/build.md#civ2-on-linux-x86-64). Keep the Windows backend and pcrecomp pin. Preserve executable permissions on private replay copies.
+
 - Add [EKD2](games/ekd2/README.md) for Windows x64 with a static Win16 translation and CP950 menus. Complete the [coverage and save survey](games/ekd2/docs/coverage.md) across six scenario banks and all 7,001 compiled entries. Keep the [current pcrecomp revision](games/ekd2/docs/port.md#toolchain-review).
 
 - Complete the [Civ2 coverage audit](games/civ2/docs/coverage.md) on Windows x64. Compare all 36,297 compiled entries against x86 and repeat 142 replays without counters. Restore dialog ownership and panel resizing, and add window checks to the porting workflow.

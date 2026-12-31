@@ -33,6 +33,47 @@ Each panel can grow to the frame's client area, up to 2048 × 1536, subject to i
 
 The [window checks](../tests/windows.h) run on private desktops during `--verify`. They exercise the startup menu, world setup, tutorial panels after a frame move, stacking, repeated and oversized resize requests, both answers to the exit question and process termination. These two processes exit through the window manager and are independent of the save survey. The checks use Windows messages and window positions. Physical mouse tracking across monitors and mixed DPI remain unverified. The dialog policy, session flag cleared by 53:007B and WinG budget belong to this revision of Civ2. The pcrecomp pin is unchanged.
 
+## Linux x86-64
+
+The [native Linux build](../../../docs/build.md#civ2-on-linux-x86-64) uses the same three checked NE modules and static C translation as Windows. The executable is an x86-64 ELF. The [shared desktop](../../../docs/portable-runtime.md) owns virtual windows, coordinates, menu state, focus, capture, timers, per-window surfaces and the SDL event loop. The pinned Win16 host still translates guest messages and bitmaps. Civ2 supplies its CP936 setting, application callbacks, WinG budget, game file rules and exit logic. Wine supplies development headers only.
+
+### Playing
+
+Keep a private copy of the game next to the binary as described in [Build](../../../docs/build.md#civ2-on-linux-x86-64). The window shows the game's 640 × 480 desktop beneath a menu bar. Resize the SDL window to scale the picture. Drag a panel by its title or resize it using its edges. Click a menu heading and then a command. Use Ctrl+S to save. In the file dialog, select an entry with the arrow keys and Enter or double-click it. Backspace moves up from an empty filename. You can also type a relative path. Esc cancels. Keep scenario saves alongside their rules. Use a private writable copy of all data. The first Linux version has no separate save overlay.
+
+### Verification
+
+Ubuntu 24.04 x86-64 under WSL 2, Chinese 2.7.8l Scenario Editor, Clang 22, SDL 2.30, SDL2_ttf 2.22 and Noto Sans CJK. The pin remains `c67cc094fe8264dc22783282f63ca9be243ff34b`. The translated image matched the Windows image byte for byte. The ordered entry inventory and import declarations matched after normalizing line endings.
+
+| Module | Gameplay | Special | Compiled comparisons | All tests | Eligible |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SMEDSNET | 66 | 66 | 764 | 764 | 764 |
+| CALLBACK | 76 | 67 | 351 | 351 | 351 |
+| CIV2 | 16,906 | 8,681 | 35,182 | 35,182 | 35,182 |
+| Total | 17,048 | 8,814 | 36,297 | 36,297 | 36,297 |
+
+Linux gameplay reached **46.97%**. The 117 ordinary runs reached 16,294 entries. The 18 menu-loaded prepared saves added 754. Six special runs added 20 outside gameplay. Independent compiled comparisons supplied the remaining 19,229 for **100% All tests**. The comparison keys equal the complete inventory. No entries were excluded. The 9,092 instruction and vector comparisons, CPU, MMX, replay and two window checks are separate.
+
+The menu-driven tests save the tutorial at turn 1 and compare the map after loading it in a new process. They establish the first city, change production and research, save turn 2, check F1–F12 and continue through the turn 100 save. All three seed hashes match the Windows fixtures. The suite also covers WWII, 11 maps, 37 nested scenario save and reload pairs, editors and controlled event cases.
+
+Both Linux verification modes passed. The [paired check](../tests/compare_runs.py) matched 141 scripts, 1,345 frames, 222 save and score files, and the two compiled-entry reports. The private evidence under `.work/` includes `measured-linux.log`, `regular-linux.log`, `pair.log`, `civ2/coverage-gbnz1wfd/` and `civ2/comparisons-gyl3zvi5/`. The campaign audit checked each replay against its own hit log and bitmap. The segment survey accounts for all 89 segments. The two shutdown processes per build are outside these counts.
+
+A fresh Windows x64 `--verify --coverage` run on this checkout reproduced 17,125 gameplay hits across 142 replays. The 141 common scripts match. **All 222 save and score files matched byte for byte across Windows and Linux**, including both copies of each of the 37 scenario saves. The compiled-entry reports also matched. The frame equality count above compares Linux with Linux.
+
+The [address delta](../../../common/coverage_delta.py) found 105 gameplay entries only on Windows and 28 only on Linux. The Windows intro accounts for 90 exclusive entries. The remaining 15 first appear in startup, new world and advisor cases, including `CIV2 077:7138`, `077:4BB4` and `078:0084`. Linux-only entries first appear in new world, space frame and completed spacecraft cases, including `CIV2 077:4BA1`, `CALLBACK 002:0047` and `CIV2 057:43BD`. Check message order and timer delivery in those cases before claiming identical control flow. All remain eligible.
+
+VERNE exposed an ordering difference. An unsorted Linux directory scan chose `VERNE6.TXT` from the alternate resource list and produced 189 units. Sorting DOS searches case-insensitively chose `VERNE2.TXT` and restored 188 units. The resulting 173,828-byte save matched a fresh Windows run byte for byte, including the event block at offset 147,315. The original size and event checks remain in effect.
+
+The [window checks](../tests/windows.h) send synthetic messages and pointer coordinates. They test the disabled owner, signed hit tests after moving the frame, a title drag, overlap ordering, edge resizing, repeated and oversized requests, exit cancellation and confirmed shutdown. The [standalone desktop fixture](../../../common/tests/desktop.c) checks stacking, capture and disposal without a game. In a separate interactive check, X11 input under Xvfb selected the tutorial, saved `linux.sav` through the SDL picker and moved the map panel. A new WSLg process loaded that 70,019-byte save through the menu, showed the map and side panels, then exited through the game's prompt. These checks used targeted synthetic input and a silent audio device.
+
+### Remaining work
+
+**Linux platform status is In progress.** Window and save regression testing covers the paths above. The portable host reports unavailable AVIFile and MCI devices. The optional intro replay is skipped. The next media case is `intro()` in [verify.py](../tests/verify.py), with the supplied data disc and a local decoder. Recheck its movie frames, audio queue and menu return before comparing the media coverage gap. No Linux entry is excluded because of that gap.
+
+Font fallback, caret visibility, editable and scrolling controls, submenus and keyboard text entry are partial. Windows pixel equivalence, physical audio, mixed DPI, multiple monitors and touch devices remain unverified. Native Linux support currently covers Civ2 only. EKD2, Swordman, macOS, Android and iOS have not been migrated.
+
+The shared code stays in this repository while Civ2 is its only client. The pinned PE32 HLE dispatches through 32-bit guest registers and a separate memory model. The portable desktop calls the existing NE adapter directly. No changes to seeds, CPU helpers, emitted C, dispatch or the fork pin were needed. A second client should exercise the same library before moving common services into pcrecomp.
+
 ## Original frame comparison
 
 ```powershell
@@ -197,7 +238,7 @@ $python = ".work\tools\windows-x86_64\venv\Scripts\python.exe"
 - No unassisted victory is claimed. Editor-assisted conquest and a synthetic spacecraft arrival test two endings. Multiplayer, long interactive campaigns, arbitrary external scenarios, every possible trigger and all alternate UI choices remain unverified. Some ship labels can show missing glyphs and the launch transition can show stale text.
 - Original comparisons cover setup dialogs only. Confirm interactive file selection, non-default DPI, other fonts, audible output and the original loader before expanding the claim.
 - Of 260 static imports, 254 have handwritten handlers in the pinned host or this adapter. The remaining entries include the absolute `__AHSHIFT` import, DrawIcon and four ToolHelp diagnostics. None of the ordinary runs triggered a default handler. The port handles startup floating-point services but does not deliver a full Win87 exception callback. Test interactive file selection and editing, additional fonts and display scaling.
-- Windows Arm64 has a cross-build only. [Other desktop and packaged targets](../../../docs/packaged-platforms.md) still need a portable Win16 window, graphics, media and storage backend. The portable PE32 fixture tests a separate path.
+- Windows Arm64 has a cross-build only. See [Linux x86-64](#linux-x86-64) and [other desktop and packaged targets](../../../docs/packaged-platforms.md). The portable PE32 fixture tests a separate path.
 
 ## pcrecomp reuse review
 

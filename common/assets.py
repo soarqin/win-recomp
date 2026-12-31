@@ -16,7 +16,7 @@ def stage_binary(exe, dest):
     for src in files:
         dst = dest / src.name
         if not dst.exists():
-            shutil.copyfile(src, dst)
+            shutil.copy(src, dst)
 
 
 def package(port, game, work):

@@ -45,7 +45,10 @@ void recomp_sel_write(uint16_t s, uint16_t off, uint16_t value) { stop("watch");
 #define IMPORT(name) void name(CPU *c) { stop(#name); }
 #include "imports.inc"
 
-__declspec(dllexport) const char *probe(uint32_t *regs, uint8_t *memory, double *fp) {
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+const char *probe(uint32_t *regs, uint8_t *memory, double *fp) {
     if (!bases[1])
         for (unsigned i = 0; i < 65536; ++i) bases[i] = i * 16;
     memset(&cpu, 0, sizeof cpu);

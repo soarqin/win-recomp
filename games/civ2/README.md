@@ -6,6 +6,10 @@ This experimental port of Sid Meier's Civilization II uses the Chinese Win16 rel
 
 ## Build
 
+For [Linux x86-64](../../docs/build.md#civ2-on-linux-x86-64), build with `sh build.sh civ2 --game /path/to/Civ2`. Run `Civ2Port` with its image, notices and a private copy of the game. Read the [Linux notes](docs/port.md#linux-x86-64) for controls and media limits.
+
+On Windows, run the following command.
+
 ```powershell
 .\build.cmd civ2 --game "D:\Games\Civ2"
 ```

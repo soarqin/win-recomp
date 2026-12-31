@@ -350,7 +350,7 @@ def campaign(exe, game, work, resume, saved):
     if ("[dialog] save field.sav" not in log or len(data) != 72113 or
             struct.unpack_from("<Hh", data, 28) != (100, -2020)):
         raise AssertionError(f"Incorrect turn 100 save in {run}")
-    automatic = [p for p in (run / "game").glob("*.sav")
+    automatic = [p for p in (run / "game").glob("*.sav", case_sensitive=False)
                  if p.name.lower() not in {"tutorial.sav", "round.sav", "field.sav"}]
     if len(automatic) != 1 or struct.unpack_from("<Hh", automatic[0].read_bytes(), 28) != (3, -3960):
         raise AssertionError(f"Unexpected automatic save in {run}")
@@ -405,6 +405,9 @@ def intro(exe, game, work):
     run, log = run_case(exe, game, work, without_movie, screens, disc=True)
     if r"[disc] probe d:\civ2\civ2.exe result=0001" not in log:
         raise AssertionError(f"Data disc not detected in {run}")
+    if os.name != "nt":
+        print("Opening AVI skipped. The portable host has no AVIFile driver.")
+        return
     decoder = os.getenv("WINPORT_FFMPEG") or shutil.which("ffmpeg.exe")
     if not decoder:
         print("Opening AVI skipped. Set WINPORT_FFMPEG to enable this check.")

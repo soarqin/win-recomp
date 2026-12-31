@@ -47,7 +47,7 @@ def arguments():
     parser = argparse.ArgumentParser(description=__doc__, epilog="Use --self-test alone for the asset-free suite." if HAS_TESTS else None)
     parser.add_argument("port", choices=game_ids())
     parser.add_argument("--game", type=Path, required=True, help="Original game directory")
-    parser.add_argument("--target", choices=TARGETS, help="Zig desktop target (default: this host)")
+    parser.add_argument("--target", choices=TARGETS, help="Desktop target (default: this host)")
     parser.add_argument(
         "--generate-only", action="store_true", help="Stop before CMake configuration"
     )
@@ -188,12 +188,15 @@ def compile_game(args, port, work):
     arch, system = args.target.split("-", 1)
     os.environ["ZIG_GLOBAL_CACHE_DIR"] = str(WORK / "zig-cache" / HOST)
     os.environ["ZIG_LOCAL_CACHE_DIR"] = str(build_dir / "zig-cache")
+    toolchain = [] if system == "linux-gnu" and args.target == native_target() else [
+        f"-DCMAKE_TOOLCHAIN_FILE={ROOT.as_posix()}/cmake/zig.cmake",
+        f"-DWIN_ZIG={zig().as_posix()}",
+    ]
     configure(
         ROOT, build_dir,
-        f"-DCMAKE_TOOLCHAIN_FILE={ROOT.as_posix()}/cmake/zig.cmake",
+        *toolchain,
         f"-DCMAKE_SYSTEM_NAME={SYSTEMS[system]}",
         f"-DCMAKE_SYSTEM_PROCESSOR={arch}",
-        f"-DWIN_ZIG={zig().as_posix()}",
         f"-DWIN_TARGET={args.target}",
         f"-DWIN_GAME={args.port}",
         f"-DBUILD_TESTING={'ON' if args.verify else 'OFF'}",

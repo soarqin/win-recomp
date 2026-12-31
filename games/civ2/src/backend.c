@@ -21,7 +21,11 @@ static HFONT civ_font(const LOGFONTA *);
 #define SetTimer replay_timer
 #define KillTimer replay_cancel
 #endif
+#ifdef RECOMP_PORTABLE_DESKTOP
+#include "desktop/win16_backend.h"
+#else
 #include "win32_backend.c"
+#endif
 #ifdef CIV2_VERIFY
 #undef SetTimer
 #undef KillTimer

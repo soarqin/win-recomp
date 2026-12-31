@@ -1,5 +1,22 @@
 static int window_event(const char *event) {
     HWND frame = g_main_hwnd;
+    int x, y;
+    char cls[48];
+    if (sscanf(event, "window control %47s %d %d", cls, &x, &y) == 3) {
+        HWND root = GetAncestor(GetFocus(), GA_ROOT);
+        for (int i = 1; i < g_nhwnd; i++) {
+            HWND h = g_hwnd[i];
+            char name[48];
+            if (!IsWindowVisible(h) || GetParent(h) != root || !GetClassNameA(h, name, sizeof name)
+                || strcmp(name, cls)) continue;
+            LPARAM point = MAKELPARAM(x, y);
+            if (!PostMessageA(h, WM_MOUSEMOVE, 0, point) ||
+                !PostMessageA(h, WM_LBUTTONDOWN, MK_LBUTTON, point) ||
+                !PostMessageA(h, WM_LBUTTONUP, 0, point)) exit(35);
+            return 1;
+        }
+        exit(35);
+    }
     if (!strcmp(event, "window modal")) {
         HWND popup = GetAncestor(GetFocus(), GA_ROOT);
         if (!frame || !g_frame_disabled || GetWindow(popup, GW_OWNER) != frame) exit(47);
@@ -30,6 +47,28 @@ static int window_event(const char *event) {
         }
         HWND side = get_hwnd(32);
         if (!BringWindowToTop(side) || GetTopWindow(frame) != side) exit(48);
+#ifdef RECOMP_PORTABLE_DESKTOP
+        POINT at = {r.left + 70, r.top + 12};
+        ScreenToClient(frame, &at);
+        at.y += GetSystemMetrics(SM_CYMENU);
+        desktop_pointer(WM_LBUTTONDOWN, at.x, at.y);
+        desktop_pointer(WM_MOUSEMOVE, at.x + 24, at.y);
+        desktop_pointer(WM_LBUTTONUP, at.x + 24, at.y);
+        RECT moved, edge;
+        if (!GetWindowRect(map, &moved) || moved.left != r.left + 24 || moved.right != r.right + 24 ||
+            moved.top != r.top || moved.bottom != r.bottom) exit(48);
+        POINT overlap = {moved.right - 3, moved.top + 60};
+        if (WindowFromPoint(overlap) != map || !BringWindowToTop(side) || WindowFromPoint(overlap) != side ||
+            !BringWindowToTop(map) || WindowFromPoint(overlap) != map) exit(48);
+        ScreenToClient(frame, &overlap);
+        overlap.y += GetSystemMetrics(SM_CYMENU);
+        desktop_pointer(WM_LBUTTONDOWN, overlap.x, overlap.y);
+        desktop_pointer(WM_MOUSEMOVE, overlap.x + 10, overlap.y);
+        desktop_pointer(WM_LBUTTONUP, overlap.x + 10, overlap.y);
+        if (!GetWindowRect(map, &edge) || edge.left != moved.left || edge.right != moved.right + 10 ||
+            edge.top != moved.top || edge.bottom != moved.bottom) exit(48);
+        fprintf(stderr, "[window] pointer drag, overlap and resize passed\n");
+#endif
         for (int i = 0; i <= 100; ++i)
             if (!SetWindowPos(map, HWND_TOP, 0, 0, w+i, h-50+i/2, SWP_NOACTIVATE)) exit(48);
         if (!SetWindowPos(map, HWND_TOP, 0, 0, 8192, 6000, SWP_NOACTIVATE) || !GetWindowRect(map, &r)

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Run the static Chinese NE translation on Linux x86-64. Test window stacking, pointer drags, modal focus, exit and save reloads in Ubuntu under WSL 2. See [Linux results and limitations](docs/port.md#linux-x86-64).
+
 - Compare each compiled NE entry with the relocated x86 path. Check dispatch, register and memory effects, return frames and the x87 control word. Retain per-entry results for both verification builds.
 - Recognize Borland exception and type records before lifting. Preserve the control word in the original conversion routines.
 - Restore focus after closing aerial views and clear inherited keyboard modifiers on private replay desktops.

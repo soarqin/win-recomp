@@ -1,6 +1,9 @@
 #include "runtime_api.h"
 #include "recomp_game.h"
 #include <windows.h>
+#ifndef _WIN32
+#include "desktop/desktop.h"
+#endif
 
 static void start(CPU *cpu) {
     (void)cpu;
@@ -12,8 +15,14 @@ static void start(CPU *cpu) {
     if (!slash) exit(2);
     *slash = 0;
     if (!SetCurrentDirectoryA(dir)) exit(2);
+#ifndef _WIN32
+    desktop_configure("Civilization II", 640, 480, "CP936");
+    extern uint32_t recomp_guest_color(uint32_t);
+    desktop_set_palette(recomp_guest_color);
+#endif
     _putenv("RECOMP_DISPATCH_STRICT=1");
     if (getenv("WINPORT_TEST")) {
+#ifdef _WIN32
         char key[64];
         snprintf(key, sizeof key, "WinPort-%lu", (unsigned long)GetCurrentProcessId());
         HDESK desk = CreateDesktopExA(key, NULL, NULL, 0, GENERIC_ALL, NULL, 8192, NULL);
@@ -21,6 +30,7 @@ static void start(CPU *cpu) {
             fprintf(stderr, "Cannot isolate desktop (%lu)\n", GetLastError());
             exit(2);
         }
+#endif
         /* The new input queue can inherit a held modifier from the launching desktop. */
         BYTE keys[256] = {0};
         if (!SetKeyboardState(keys)) exit(38);

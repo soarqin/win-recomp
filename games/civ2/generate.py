@@ -40,6 +40,6 @@ def generate(game, out):
 
 
 def package_assets(game, out):
-    copy_tree(game, out, skip={"prereq", "civ2port.exe", "mem_image.bin", "notices.txt",
+    copy_tree(game, out, skip={"prereq", "civ2port", "civ2port.exe", "mem_image.bin", "notices.txt",
                                "win.ini", "civ.ini", "civ2.ini", "main_gamex.ini",
                                "civ2map.exe", "delevent.exe"})

@@ -32,7 +32,7 @@ class Snapshot:
                 continue
             if p.name.lower() == "hallfame.dat":
                 continue
-            if p.suffix.lower() in (".exe", ".dll", ".avi", ".wav", ".gif", ".bin"):
+            if p.name == exe.name or p.suffix.lower() in (".exe", ".dll", ".avi", ".wav", ".gif", ".bin"):
                 self.shared[p] = digest(p)
             self.files.append((p, rel))
 
@@ -53,7 +53,7 @@ class Snapshot:
                     continue
                 except OSError:
                     pass
-            shutil.copyfile(p, dst)
+            shutil.copy(p, dst)
 
     def check(self):
         for path, original in self.shared.items():

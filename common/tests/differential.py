@@ -1,5 +1,6 @@
 """Invoke the pinned pcrecomp checkers with a host compiler supplied by Zig."""
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -16,6 +17,8 @@ def compare(tool, args, work):
         local.chmod(0o700)
         wrapper = local
     env = dict(os.environ, WINPORT_ZIG=str(zig()), RECOMP_CC=str(wrapper))
+    env["WINPORT_DT16_ILP32"] = str(int(tool == "difftest16.py" and sys.platform == "linux"
+                                      and platform.machine() == "x86_64"))
     result = subprocess.run([sys.executable, PC / "tools/lift" / tool, *args],
                             cwd=work, env=env, capture_output=True, text=True, timeout=300)
     text = result.stdout + result.stderr
