@@ -1,0 +1,6 @@
+set(host "${PROJECT_SOURCE_DIR}/common/pe32")
+add_win32_port(Sango1Port src/game.c "${host}/host.c" "${host}/window.c" "${host}/ddraw.c" "${host}/sound.c")
+target_include_directories(Sango1Port PRIVATE "${host}" "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(Sango1Port PRIVATE user32 gdi32 winmm dsound)
+target_link_options(Sango1Port PRIVATE -Wl,--stack,33554432)
+configure_file("${GENERATED}/mem_image.bin" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/mem_image.bin" COPYONLY)

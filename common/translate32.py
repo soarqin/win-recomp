@@ -5,7 +5,7 @@ from common.tools import PC
 from common.windows import image_kind
 
 
-def generate_pe(out, image, *, seeds=()):
+def generate_pe(out, image, *, seeds=(), noncode=()):
     import re
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", image.name):
         raise ValueError("Use an ASCII module name without spaces in the staging area")
@@ -17,8 +17,19 @@ def generate_pe(out, image, *, seeds=()):
     catalog = out / "functions.json"
     subprocess.run([sys.executable, PC / "tools/disasm/disasm32.py", image, "-o", catalog],
                    check=True)
+    if noncode:
+        import json
+        data = json.loads(catalog.read_text(encoding="ascii"))
+        invalid = set(noncode)
+        if invalid.difference(f["address"] for f in data["functions"]):
+            raise ValueError("PE discovery changed, recheck the non-code matches")
+        data["functions"] = [f for f in data["functions"] if f["address"] not in invalid]
+        data["stats"]["functions"] = len(data["functions"])
+        catalog.write_text(json.dumps(data, indent=1), encoding="ascii")
     src = out / "src"
     stats, entries = lift_image(str(image), str(catalog), str(src), seeds=seeds)
+    if set(noncode).intersection(entries):
+        raise ValueError("A control transfer targets an address classified as non-code")
     if not entries or stats["errors"] or stats["unimplemented"]:
         raise ValueError(f"Incomplete PE lift: {stats}")
     info = analyze_pe(str(image))

@@ -18,6 +18,7 @@ FILES = [
     "cmake/CMakeLists.txt", "cmake/checkout.py", "cmake/pcrecomp.rev", ":(glob)cmake/*.cmake",
     "common/port.cmake", "common/tools.py", "common/windows.py", "common/assets.py",
     "common/translate.py", "common/translate32.py", ":(glob)common/desktop/*.[ch]", "common/desktop/desktop.cmake",
+    "common/pe32.py", ":(glob)common/pe32/*.[ch]",
     "games/__init__.py",
     ":(glob)games/*/README.md", ":(glob)games/*/CHANGELOG.md", ":(glob)games/*/CMakeLists.txt",
     ":(glob)games/*/*.py", ":(glob)games/*/src/*.[ch]",

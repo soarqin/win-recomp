@@ -46,6 +46,17 @@ Use the actual path to the Chinese installation. The builder selects `x86_64-lin
 
 For play, copy `Civ2Port`, `mem_image.bin` and `NOTICES.txt` from `.work/civ2/linux-x86_64/x86_64-linux-gnu/release/bin/` into a new private folder. Copy the game files into its `game/` subdirectory. Keep the files writable and independent of the original installation. Run `./Civ2Port` from that folder using a graphical session such as WSLg. Set `WINPORT_FONT` to a trusted local font file to override Fontconfig. Replays use an offscreen desktop. The [Linux port notes](../games/civ2/docs/port.md#linux-x86-64) describe interactive checks and limitations.
 
+### Sango on Windows x64
+
+Use the matching game and local media described in the [Sango](../games/sango1/docs/port.md) or [Sango II](../games/sango2/docs/port.md) notes. Both run in a resizable window. Keep the two private builds in separate directories because each has a different `mem_image.bin`. Use `--package-assets` and copy the contents of the printed asset directory into a `game` folder next to the matching executable. Keep saves with that copy. The original DirectX setup programs are unnecessary.
+
+Sango II uses FFmpeg to read the original extensionless Indeo 5 AVI files. Keep all three movies and install an FFmpeg build supporting `indeo5` on PATH. Alternatively, set `WINPORT_FFMPEG` to the full path of the executable. Escape skips the current movie. The comparison suite uses a verification-only harness to play both endings. Run a regular build or `--test` after verification to produce the player without that harness.
+
+```powershell
+.\build.cmd sango1 --game "D:\Games\Sango1" --test
+.\build.cmd sango2 --game "D:\Games\Sango2" --test
+```
+
 ### Swordman on Windows x64
 
 Use the [supported local-data edition](../games/swordman/docs/port.md). Leave CD 2 unmounted. Install a trusted FFmpeg build with Bink video and audio decoding on PATH, or set `WINPORT_FFMPEG` to its full executable path.
