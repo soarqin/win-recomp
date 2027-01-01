@@ -14,7 +14,7 @@ u32 g_fs_base, g_gs_base, g_icall_trace[ICALL_TRACE_SIZE], g_icall_from[ICALL_TR
 u32 g_icall_trace_idx, g_icall_count;
 double g_st[8];
 int g_fp_top;
-uint16_t g_fpu_cw;
+uint16_t g_fpu_cw, g_seg_cs, g_seg_ds, g_seg_es, g_seg_fs, g_seg_gs, g_seg_ss;
 ptrdiff_t g_mem_base;
 static jmp_buf boundary;
 static u32 entry, owner, target, returned;
@@ -36,11 +36,17 @@ void recomp_trace_enter(u32 va) {
 }
 
 static void transfer(void) { longjmp(boundary, 1); }
+static void breakpoint(u32 code, u32 va) {
+    if (code != EXCEPTION_BREAKPOINT || MEM8(va) != 0xcc) abort();
+    returned = code;
+    target = va + 1;
+    transfer();
+}
 recomp_func_t recomp_lookup_manual(u32 va) { return NULL; }
 recomp_func_t recomp_lookup(u32 va) { target = va; return transfer; }
 recomp_func_t recomp_lookup_import(u32 va) { return recomp_lookup(va); }
 
-enum { LOW = 0x10000, LIMIT = 0x600000, PAGE = 4096, BASE = 0x400000, IMAGE_SIZE = 0x192000 };
+enum { LOW = 0x10000, LIMIT = 0x600000, PAGE = 4096, BASE = 0x400000 };
 static unsigned char initial[LIMIT];
 static unsigned char *mem;
 static void *pages[LIMIT / PAGE];
@@ -65,11 +71,12 @@ int main(int argc, char **argv) {
     _setmode(_fileno(stdout), _O_BINARY);
     if (argc != 2) return 2;
     FILE *f = fopen(argv[1], "rb");
-    if (!f || fread(initial + BASE, 1, IMAGE_SIZE, f) != IMAGE_SIZE || fgetc(f) != EOF) return 3;
+    if (!f || fread(initial + BASE, 1, PROBE_BYTES, f) != PROBE_BYTES || fgetc(f) != EOF) return 3;
     fclose(f);
     mem = VirtualAlloc(NULL, 1ull << 32, MEM_RESERVE | MEM_WRITE_WATCH, PAGE_NOACCESS);
     if (!mem || !VirtualAlloc(mem + LOW, LIMIT - LOW, MEM_COMMIT, PAGE_READWRITE)) return 4;
     g_mem_base = (ptrdiff_t)mem;
+    recomp_trap_hook = breakpoint;
     memcpy(mem + LOW, initial + LOW, LIMIT - LOW);
 
     if (ResetWriteWatch(mem + LOW, LIMIT - LOW)) return 8;
@@ -86,10 +93,13 @@ int main(int argc, char **argv) {
         memset(g_st_i64, 0, sizeof g_st_i64);
         for (int i = 0; i < g_fp_top; i++) g_st[i] = 1.0;
         g_fs_base = LOW;
+        g_seg_ds = g_seg_es = g_seg_ss = 0x10;
+        g_seg_fs = 0xb;
+        g_seg_gs = g_seg_cs = 0;
         for (u32 i = 0; i < in[10]; i++) {
             u32 addr;
             read_exact(&addr, 4);
-            if (addr < LOW || addr > LIMIT - 4 || (addr >= BASE - 3 && addr < 0x45c000)) return 6;
+            if (addr < LOW || addr > LIMIT - 4 || (addr >= BASE - 3 && addr < PROBE_DATA)) return 6;
             read_exact(mem + addr, 4);
         }
         run(index);

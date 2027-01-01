@@ -60,7 +60,7 @@ The initial stage 19 replay failed at tick 654 after adding Esc presses starting
 
 ## Compiled entry comparisons
 
-Both verification modes build a separate [probe](../tests/probe.c) with the same generated C chunks, local registers and single-image table used by the game. The player has no probe protocol. The [checker](../tests/paths.py) validates the original executable digest, repeats both local-media changes privately and checks the entire mapped image, including the 136 IAT slots. Unicorn executes the x86 reference only. No original EXE or DLL runs natively.
+Both verification modes build a separate [probe](../../../common/tests/pe_probe.c) with the same generated C chunks, local registers and single-image table used by the game. The player has no probe protocol. The [checker](../tests/paths.py) validates the original executable digest, repeats both local-media changes privately and checks the entire mapped image, including the 136 IAT slots. Unicorn executes the x86 reference only. No original EXE or DLL runs natively.
 
 Every row of [fixtures.tsv](../tests/fixtures.tsv) lists one or more entry VAs, eight general registers and 32-bit memory initializers, all hexadecimal. A dash means no extra words. Each listed address gets its own dispatch. The shared defaults are a scratch stack at 0x280000, a return marker at 0x300000, FS based at 0x10000, EFLAGS 0x202 and an empty x87 stack with control word 0x27F. The float conversion at 0x4512A0 takes one x87 argument. Other inputs include one-row graphics buffers, nonzero map dimensions, short event lists, saved registers, exception frames and synthetic pointer tables. These are synthetic states for individual paths. They carry no player saves or extracted code.
 
