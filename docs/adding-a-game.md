@@ -2,6 +2,8 @@
 
 Use the [repository workflow](../AGENTS.md) and [build guide](build.md). Track test coverage including the save survey and the later pcrecomp review independently. Resume at the first unfinished check.
 
+The normal exit condition is **Complete with retained evidence and a recorded reuse decision**. A working binary, a passing command and an intermediate coverage report each mark progress. Continue through both milestones unless the user explicitly narrows the task or requests a stop.
+
 ## 1. Identify the input
 
 Choose an ID matching `[a-z0-9_]+`. Create `games/<id>/` with a package initializer declaring `TARGETS`, generator, CMakeLists, native code in `src/`, regression tests in `tests/`, English README, changelog and `docs/port.md`. Add an In progress row to the table, leaving unmeasured figures blank.
@@ -77,9 +79,15 @@ Use **Coverage status** in the table and notes. Keep **In progress** until all o
 3. Count a reference comparison only after the actual compiled entry runs from matching input through a checked boundary. Check the transfer, registers, defined flags and memory effects, including the stack. Keep per-entry inputs and results. An alias needs its own dispatch. Never count faulting, skipped, timed-out or mismatched cases, standalone instruction tests, or a label inferred from a sibling hit. See the [DOS Ports comparison workflow](https://github.com/soarqin/dos-recomp/blob/d0f7029aacbf7c3aba0fd41cc83c9d379fb357c0/docs/build.md#guest-block-coverage) and the [Swordman entry checks](../games/swordman/docs/coverage.md#compiled-entry-comparisons).
 4. Finish the save survey, justifying remaining **gameplay** groups with representative addresses, preconditions, attempts and evidence that no practical normal route remains. Preserve the final inventory, bitmaps, scripts, reference results, saves, logs and checkpoints. Rerun without counters and compare outcomes. Document revisions, host, gameplay, special entries, comparisons, exclusions, union, gaps and untested platforms. Gameplay has no minimum percentage. Record the exact deficit and reopen coverage if any required evidence changes. If blocked, keep In progress and record the next reproducible action.
 
+### Continuing after a failed check
+
+Use the address list and failing logs to choose the next experiment. Supply missing register, object, stack or floating-point inputs, reproduce a difference with a small independent case, or drive another scenario from a fresh save. Recheck the original boundaries before changing discovery. Keep failures visible and continue independent cases while a specific path is blocked. A known next experiment that can run locally belongs in the current task.
+
+If no authorized action remains, report the exact unmet condition, evidence from attempts and the missing dependency or decision. Resume there when it becomes available. Preserve the current status and keep the second milestone pending.
+
 ## 5. Review pcrecomp reuse
 
-Stop here if either Complete or the matching saved baseline is missing. After reaching full test coverage, completing the save survey and retaining the baseline, inspect the whole port for emitted C rewrites, duplicate CPU operations, switch patterns, stack rules, dispatcher changes and seeds. Compare the pinned APIs and a related project. Record the candidate, evidence and owner even if nothing moves.
+If Complete or its matching saved baseline is missing, return to section 4 and continue the verification loop. After reaching full test coverage, completing the save survey and retaining the baseline, inspect the whole port for emitted C rewrites, duplicate CPU operations, switch patterns, stack rules, dispatcher changes and seeds. Compare the pinned APIs and a related project. Record the candidate, evidence and owner even if nothing moves.
 
 Use small game-free reproducers and negative cases for general rules. Keep shared desktop, release and replay policy here and application facts in the port. Follow [Maintaining the pin](build.md#maintaining-the-pin) for toolchain work, then rerun both verification modes. Publish the separate toolchain commit on the dedicated Windows branch of the fork and pin it only after verifying that a clean checkout can retrieve it. Record the exact comparison and reopen the survey if the inventory or coverage changes.
 
@@ -101,4 +109,4 @@ $root = ".work\civ2"
 
 ## Final report
 
-State the build location, host, revision, hits and denominator, gameplay and union percentages, coverage status, save evidence link and reuse outcome. Identify outstanding work and the next concrete case.
+Confirm both milestones against the retained evidence. State the build location, host, revision, hits and denominator, gameplay and union percentages, coverage status, save evidence link and reuse outcome. If a genuine external blocker prevents completion, identify the outstanding work and the next concrete case under the conditions above.

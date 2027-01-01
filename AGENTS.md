@@ -7,7 +7,11 @@
 
 ## Coverage workflow
 
+Keep the port task open through two independent milestones. First obtain **Complete** and retain its matching evidence. Then perform and document the pcrecomp reuse review, including a decision when nothing moves. Report intermediate measurements as progress and continue to the next runnable case in the same task. An existing In progress port resumes at its first unmet check.
+
 Read the [game table](README.md) and the latest notes first. Skip Complete games unless requested, affected by the change, or still awaiting their review. Run `--verify --coverage`, group gaps by module and entry, then add real inputs and fresh menu-loaded saves. Rerun and update the notes after each batch, even at 100% All tests. Require exact All tests union equality with the eligible inventory and the save and repeatability checks for Complete. Exclude only proven dead entries with address-level evidence. A gameplay gap alone never justifies exclusion. Separate special entries and function comparisons from gameplay. Follow the [completion checks](docs/adding-a-game.md#completion-checks). When blocked, keep In progress and identify the next reproducible case.
+
+Treat a failed input, mismatch, incomplete survey or unfinished review as work to investigate. Retry valid inputs, isolate failures and finish independent cases. Pause only on an explicit user stop or when no authorized action can advance the remaining checks. Record the specific dependency, attempts, evidence and what must change to resume. The review prerequisite only gates the review.
 
 On other platforms, when requested, replay a small sample of host-verified saves from distinct scenarios. Include the path most affected by the change. Document untested cases and targets.
 
