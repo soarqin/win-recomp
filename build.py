@@ -20,6 +20,8 @@ CMAKE = Path(cmake.CMAKE_BIN_DIR) / ("cmake" + EXE)
 NINJA = Path(sys.executable).parent / ("ninja" + EXE)
 SYSTEMS = {"windows-gnu": "Windows", "linux-gnu": "Linux", "macos": "Darwin"}
 TARGETS = [f"{arch}-{system}" for system in SYSTEMS for arch in ("x86_64", "aarch64")]
+SYSTEMS["windows-msvc"] = "Windows"
+TARGETS.append("x86-windows-msvc")
 REVISION = (ROOT / "cmake/pcrecomp.rev").read_text(encoding="ascii").strip()
 
 
@@ -28,6 +30,10 @@ def native_target():
     arch = {"amd64": "x86_64", "arm64": "aarch64"}.get(machine, machine)
     system = {"win32": "windows-gnu", "linux": "linux-gnu", "darwin": "macos"}.get(sys.platform)
     return f"{arch}-{system}"
+
+
+def runnable(target):
+    return target == native_target() or (target == "x86-windows-msvc" and sys.platform == "win32")
 
 
 def game_ids():
@@ -89,7 +95,9 @@ def arguments():
         parser.error(f"{args.port} supports {', '.join(targets)}")
     if not args.generate_only and args.target not in TARGETS:
         parser.error(f"Unsupported native target: {args.target}")
-    if args.target != native and (args.test or args.verify):
+    if args.target == "x86-windows-msvc" and sys.platform != "win32" and not args.generate_only:
+        parser.error("The MSVC x86 host requires Windows and Visual Studio C++")
+    if not runnable(args.target) and (args.test or args.verify):
         parser.error("--test and --verify require the native target")
     args.game = args.game.resolve()
     if not args.game.is_dir():
@@ -119,11 +127,11 @@ def pcrecomp():
     print(f"pcrecomp {REVISION} in {PC}", flush=True)
 
 
-def configure(source, dest, *options):
+def configure(source, dest, *options, msvc=False):
+    generator = ["-A", "Win32"] if msvc else ["-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={NINJA.as_posix()}"]
     subprocess.run(
         [
-            CMAKE, "-S", source, "-B", dest, "-G", "Ninja",
-            f"-DCMAKE_MAKE_PROGRAM={NINJA.as_posix()}",
+            CMAKE, "-S", source, "-B", dest, *generator,
             *options,
         ],
         cwd=WORK,
@@ -192,26 +200,29 @@ def compile_game(args, port, work):
         f"-DCMAKE_TOOLCHAIN_FILE={ROOT.as_posix()}/cmake/zig.cmake",
         f"-DWIN_ZIG={zig().as_posix()}",
     ]
+    msvc = system == "windows-msvc"
+    if msvc:
+        toolchain = [f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_{config.upper()}={build_dir.as_posix()}/bin"]
     configure(
         ROOT, build_dir,
         *toolchain,
-        f"-DCMAKE_SYSTEM_NAME={SYSTEMS[system]}",
-        f"-DCMAKE_SYSTEM_PROCESSOR={arch}",
+        *([] if msvc else [f"-DCMAKE_SYSTEM_NAME={SYSTEMS[system]}", f"-DCMAKE_SYSTEM_PROCESSOR={arch}"]),
         f"-DWIN_TARGET={args.target}",
         f"-DWIN_GAME={args.port}",
         f"-DBUILD_TESTING={'ON' if args.verify else 'OFF'}",
         f"-DWIN_COVERAGE={'ON' if args.coverage else 'OFF'}",
         f"-DCMAKE_BUILD_TYPE={config}",
+        msvc=msvc,
     )
     targets = [port.TARGET]
     if args.verify:
         targets.append("win_verify")
     subprocess.run(
-        [CMAKE, "--build", build_dir, "--parallel", str(min(12, os.cpu_count() or 2)), "--target", *targets],
+        [CMAKE, "--build", build_dir, "--config", config, "--parallel", str(min(12, os.cpu_count() or 2)), "--target", *targets],
         cwd=work,
         check=True,
     )
-    return build_dir / "bin" / (port.TARGET + (".exe" if system == "windows-gnu" else ""))
+    return build_dir / "bin" / (port.TARGET + (".exe" if SYSTEMS[system] == "Windows" else ""))
 
 
 def main():

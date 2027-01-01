@@ -41,17 +41,20 @@ def owners(src):
 
 class Reference:
     def __init__(self, image, data_start, *, long_loops=(), stack_jumps=(), fp_equal=False, fp_top=None,
-                 breakpoints=None):
+                 breakpoints=None, nonfinite=(), mmx_entries=()):
         self.data_start = data_start
         self.long_loops = long_loops
         self.stack_jumps = stack_jumps
         self.breakpoints = breakpoints or {}
-        self.memory = bytearray(LIMIT)
+        self.nonfinite = nonfinite
+        self.mmx_entries = mmx_entries
+        self.limit = max(LIMIT, (BASE + len(image) + 4095) & ~4095)
+        self.memory = bytearray(self.limit)
         self.memory[BASE:BASE + len(image)] = image
         m = self.cpu = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_32)
-        m.mem_map(LOW, LIMIT - LOW)
+        m.mem_map(LOW, self.limit - LOW)
         m.mem_write(BASE, image)
-        helper = LIMIT + 0x1000
+        helper = self.limit + 0x1000
         m.mem_map(helper, 0x2000)
         flat = 0xffff | (0x93 << 40) | (0xf << 48) | (0xc << 52)
         teb = 0xfff | (LOW << 16) | (0xf3 << 40) | (4 << 52)
@@ -74,8 +77,8 @@ class Reference:
             # FINCSTP rotates the empty physical stack before the input loads.
             setup = init + b"\xd9\xf7" * top
             address = helper + 128 + 64 * top
-            m.mem_write(address, setup + b"\xd9\xe8" * 7)
-            for n in range(8):
+            m.mem_write(address, setup + b"\xd9\xe8" * 8)
+            for n in range(9):
                 m.emu_start(address, address + len(setup) + 2*n)
                 self.contexts[top, n] = m.context_save()
         self.pages = set()
@@ -114,6 +117,12 @@ class Reference:
             return
         self.last = addr
         self.count += 1
+        if addr == self.expected_break and self.memory[addr:addr+2] == b"\xcd\x06":
+            # Stop at the explicit software interrupt, before Unicorn tries
+            # to deliver it as an invalid opcode.
+            self.end = "int6"
+            cpu.emu_stop()
+            return
         op, mask, defined = self.decode(addr)
         self.flags = self.flags & ~mask | defined
         if op in ("call", "ret"):
@@ -124,7 +133,7 @@ class Reference:
     def execute(self, va, body, state):
         m = self.cpu
         for p in self.pages:
-            if LOW <= p < LIMIT:
+            if LOW <= p < self.limit:
                 m.mem_write(p, bytes(self.memory[p:p+4096]))
         self.pages.clear()
         regs, flags, depth, words = state
@@ -147,10 +156,10 @@ class Reference:
         if not self.end or not self.count or self.count >= limit:
             return f"timeout {self.last:x}"
         self.stop = m.reg_read(x.UC_X86_REG_EIP)
-        if self.expected_break is not None and self.end != "int3":
+        if self.expected_break is not None and self.end not in ("int3", "int6"):
             return "missing breakpoint"
         if self.end == "ret":
-            if not LOW <= self.slot <= LIMIT - 4:
+            if not LOW <= self.slot <= self.limit - 4:
                 return "bad return slot"
             if self.stop != RETURN or self.stop != int.from_bytes(m.mem_read(self.slot, 4), "little"):
                 return "bad return"
@@ -161,13 +170,27 @@ class Reference:
         top = (m.reg_read(x.UC_X86_REG_FPSW) >> 11) & 7
         self.cw = m.reg_read(x.UC_X86_REG_FPCW)
         self.depth = (initial_top - top) & 7
+        if not self.depth and m.reg_read(x.UC_X86_REG_FPTAG) == 0:
+            self.depth = 8
+        if va in self.mmx_entries:
+            if depth or self.depth or m.reg_read(x.UC_X86_REG_FPTAG) != 0xffff:
+                return "expected an empty x87 stack around the MMX block"
+            self.mmx = tuple(m.reg_read(x.UC_X86_REG_FP0 + i)[0] for i in range(8))
         self.st = []
         for i in range(self.depth):
             frac, exp = m.reg_read(x.UC_X86_REG_FP0 + ((top+i) & 7))
             if exp & 0x7fff == 0x7fff:
-                return "invalid x87"
+                # Some CRT result paths load an explicit infinity or quiet NaN.
+                # Accept only their exact binary64 representation, never an
+                # invalid operation or a stack fault.
+                if (va not in self.nonfinite or m.reg_read(x.UC_X86_REG_FPSW) & 0x41 or
+                        frac not in (0x8000000000000000, 0xc000000000000000)):
+                    return "invalid x87"
+                bits = ((exp >> 15) << 63) | 0x7ff0000000000000 | ((frac >> 11) & ((1 << 52) - 1))
+                self.st.append(struct.unpack("<d", struct.pack("<Q", bits))[0])
+                continue
             self.st.append(math.ldexp(float(-frac if exp & 0x8000 else frac), (exp & 0x7fff) - 16446))
-        if any(p < LOW or p >= LIMIT or BASE <= p < self.data_start for p in self.pages):
+        if any(p < LOW or p >= self.limit or BASE <= p < self.data_start for p in self.pages):
             return "invalid write"
 
 
@@ -193,7 +216,8 @@ class Compiled:
 
     def compare(self, index, va, owner, state, ref):
         regs, flags, depth, words = state
-        request = struct.pack("<12I", index, *regs, flags, depth, len(words))
+        mmx = va in ref.mmx_entries
+        request = struct.pack("<12I", index, *regs, flags, depth | (0x100 if mmx else 0), len(words))
         request += b"".join(struct.pack("<II", k, v) for k, v in words.items())
         self.proc.stdin.write(request)
         self.proc.stdin.flush()
@@ -203,16 +227,22 @@ class Compiled:
             raise RuntimeError(f"Probe stopped at {va:08X}")
         entry, actual, returned, target, *values, eflags, fp, cw, count = struct.unpack_from("<16I", packet)
         st = struct.unpack_from("<8d", packet, 64)
+        lanes = read(64) if mmx else b""
         pages = {int.from_bytes(read(4), "little"): read(4096) for i in range(count)}
         if len(pages) != count or any(len(data) != 4096 for data in pages.values()):
             raise ValueError(f"Invalid write log at {va:08X}")
         diff = []
+        if mmx and lanes != struct.pack("<8Q", *ref.mmx):
+            diff.append("MMX register mismatch")
         if entry != va or owner != actual:
             diff.append(f"dispatch {entry:x} via {actual:x}")
         # The CRT stack probe uses PUSH/RET as an indirect jump.
         if ref.end == "int3":
             if returned != 0x80000003 or target != ref.stop or target != ref.last + 1:
                 diff.append(f"breakpoint {returned:x} resume {target:x}/{ref.stop:x}")
+        elif ref.end == "int6":
+            if returned != 0xc0000005 or target != ref.stop or target != ref.last:
+                diff.append(f"interrupt 6 {returned:x} at {target:x}/{ref.stop:x}")
         elif returned != (ref.end == "ret" and va not in ref.stack_jumps) or (not returned and target != ref.stop):
             diff.append(f"target {target:x}/{ref.stop:x}")
         for name, a, b in zip(NAMES, values, ref.regs):
@@ -223,11 +253,12 @@ class Compiled:
         if cw != ref.cw:
             diff.append(f"control {cw:x}/{ref.cw:x}")
         if fp != ref.depth or any(not math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-25)
+                                  and struct.pack("<d", a) != struct.pack("<d", b)
                                   for a, b in zip(st, ref.st)):
             diff.append(f"fp {fp} {st[:fp]}/{ref.st}")
         if ref.end == "call" and (ref.slot - 4 != ref.regs[4] or ref.slot & 3):
             diff.append("invalid call stack")
-        result = hashlib.sha256(packet)
+        result = hashlib.sha256(packet + lanes)
         for p in sorted(ref.pages | pages.keys()):
             expected = ref.cpu.mem_read(p, 4096)
             got = pages.get(p, ref.memory[p:p+4096])
@@ -256,9 +287,9 @@ def build_probe(src, out, size, data_start):
     return exe
 
 
-def compare_entries(module, generated, out, cases, ref, slots, *, require_all=True):
+def compare_entries(module, generated, out, cases, ref, slots, *, require_all=True, memory=None):
     src = generated / "src"
-    memory = generated / "mem_image.bin"
+    memory = memory or generated / "mem_image.bin"
     bodies, aliases = owners(src)
     keys = (generated / "blocks.txt").read_text(encoding="ascii").splitlines()
     if (not cases or not cases.keys() <= bodies.keys() or (require_all and cases.keys() != bodies.keys())
@@ -279,7 +310,7 @@ def compare_entries(module, generated, out, cases, ref, slots, *, require_all=Tr
             reason = ref.execute(va, bodies[va], case)
             if reason:
                 raise AssertionError(f"Reference {va:08X}: {reason}")
-            if ref.end not in ("ret", "int3") and ref.stop not in bodies and ref.stop not in slots:
+            if ref.end not in ("ret", "int3", "int6") and ref.stop not in bodies and ref.stop not in slots:
                 raise AssertionError(f"Unknown target {va:08X} -> {ref.stop:08X}")
             digest, result = runner.compare(index, va, owner, case, ref)
             writer.writerow((module, f"{va:08X}", f"{owner:08X}", digest, ref.count,

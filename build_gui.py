@@ -49,8 +49,8 @@ def game_label(port):
 def target_label(triple):
     arch, system = triple.split("-", 1)
     name = "macOS" if system == "macos" else build.SYSTEMS[system]
-    cpu = "x64" if arch == "x86_64" else "Arm64"
-    return f"{name}  /  {cpu}" + ("    (本机)" if triple == NATIVE else "")
+    cpu = {"x86_64": "x64", "x86": "x86 (MSVC)", "aarch64": "Arm64"}[arch]
+    return f"{name}  /  {cpu}" + ("    (本机)" if build.runnable(triple) else "")
 
 
 def command(uv, port, directory, target, debug, check):
@@ -59,7 +59,7 @@ def command(uv, port, directory, target, debug, check):
             "python", "-u", "build.py", port, "--game", str(directory), "--target", target]
     if debug:
         args.append("--debug")
-    if target == NATIVE and CHECKS[check]:
+    if build.runnable(target) and CHECKS[check]:
         args.append(CHECKS[check])
     return args
 
@@ -227,7 +227,7 @@ class Builder:
     def changed(self, *_):
         if self.process:
             return
-        native = self.targets[self.target.current()] == NATIVE
+        native = build.runnable(self.targets[self.target.current()])
         if not native:
             self.check.current(0)
         self.progress.configure(mode="determinate", value=0)

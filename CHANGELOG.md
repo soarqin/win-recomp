@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add the [Simplified Chinese LDE3 port](games/lde3/README.md), a Win32 MSVC target, local configuration, world migration and offline retirement reports. Complete the [save and coverage survey](games/lde3/docs/port.md#coverage) with 11 paired replays and 23,854 entry comparisons. Keep the current pin after the [pcrecomp review](games/lde3/docs/reuse.md).
 - Clarify the [port workflow](docs/adding-a-game.md). Keep working through recoverable verification failures and track the post-coverage reuse review separately.
 
 - Add [Sango](games/sango1/README.md) and [Sango II](games/sango2/README.md) for Windows x64. Both use the static PE32 lift, a windowed DirectDraw adapter and local DirectSound playback. Complete the [Sango](games/sango1/docs/port.md#coverage) and [Sango II](games/sango2/docs/port.md#coverage) coverage and save surveys. Repeat 102 replays without counters and verify Sango II's three original movies through the local FFmpeg decoder.
